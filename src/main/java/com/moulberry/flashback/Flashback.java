@@ -72,7 +72,10 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.core.registries.ClientRegistries;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.components.Renderable;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.HorseInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -83,6 +86,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.protocol.common.ClientCommonPacketListener;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.network.protocol.configuration.ClientConfigurationPacketListener;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.util.FileUtil;
 import net.minecraft.util.Util;
@@ -186,16 +190,13 @@ public class Flashback implements ModInitializer, ClientModInitializer {
     public static long worldBorderLerpStartTime = -1L;
 
     private static final KeyMapping.Category category = KeyMapping.Category.register(createIdentifier("keybind"));
-    public static final KeyMapping createMarker1KeyBind = KeyMappingHelper.registerKeyMapping(new KeyMapping("flashback.keybind.create_marker_1",
-        InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), category));
-    public static final KeyMapping createMarker2KeyBind = KeyMappingHelper.registerKeyMapping(new KeyMapping("flashback.keybind.create_marker_2",
-        InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), category));
-    public static final KeyMapping createMarker3KeyBind = KeyMappingHelper.registerKeyMapping(new KeyMapping("flashback.keybind.create_marker_3",
-        InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), category));
-    public static final KeyMapping createMarker4KeyBind = KeyMappingHelper.registerKeyMapping(new KeyMapping("flashback.keybind.create_marker_4",
-        InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), category));
+    public static KeyMapping createMarker1KeyBind = null;
+    public static KeyMapping createMarker2KeyBind = null;
+    public static KeyMapping createMarker3KeyBind = null;
+    public static KeyMapping createMarker4KeyBind = null;
 
-    public static final Identifier RECORDING_INFO_DEBUG_SCREEN_ID = createIdentifier("recording_info");
+    private static final Identifier RECORDING_INFO_DEBUG_SCREEN_ID = createIdentifier("recording_info");
+    public static final ResourceKey<DebugScreenEntry> RECORDING_INFO_DEBUG_SCREEN_KEY = ResourceKey.create(ClientRegistries.DEBUG_SCREEN_ENTRY, RECORDING_INFO_DEBUG_SCREEN_ID);
 
     public static Identifier createIdentifier(String value) {
         return Identifier.fromNamespaceAndPath("flashback", value);
@@ -252,6 +253,15 @@ public class Flashback implements ModInitializer, ClientModInitializer {
 
         config = FlashbackConfigV1.tryLoadFromFolder(configFolder);
         configElements = LatticeElements.fromAnnotations(FlashbackTextComponents.FLASHBACK_OPTIONS, config);
+
+        createMarker1KeyBind = KeyMappingHelper.registerKeyMapping(new KeyMapping("flashback.keybind.create_marker_1",
+            InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), category));
+        createMarker2KeyBind = KeyMappingHelper.registerKeyMapping(new KeyMapping("flashback.keybind.create_marker_2",
+            InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), category));
+        createMarker3KeyBind = KeyMappingHelper.registerKeyMapping(new KeyMapping("flashback.keybind.create_marker_3",
+            InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), category));
+        createMarker4KeyBind = KeyMappingHelper.registerKeyMapping(new KeyMapping("flashback.keybind.create_marker_4",
+            InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), category));
 
         if (config.exporting.useSystemFFmpeg) {
             System.setProperty("org.bytedeco.javacpp.pathsfirst", "true");
@@ -420,18 +430,10 @@ public class Flashback implements ModInitializer, ClientModInitializer {
         });
 
         // Setup custom debug screen info
-        DebugScreenEntries.register(RECORDING_INFO_DEBUG_SCREEN_ID, new DebugScreenEntry() {
-            @Override
-            public void display(DebugScreenDisplayer debugScreenDisplayer, @Nullable Level level, @Nullable LevelChunk levelChunk, @Nullable LevelChunk levelChunk2) {
-                if (Flashback.RECORDER != null) {
-                    debugScreenDisplayer.addToGroup(RECORDING_INFO_DEBUG_SCREEN_ID, Flashback.RECORDER.getDebugString());
-                }
-            }
-        });
-        Map<DebugScreenProfile, Map<Identifier, DebugScreenEntryStatus>> newProfiles = new LinkedHashMap<>();
-        for (Map.Entry<DebugScreenProfile, Map<Identifier, DebugScreenEntryStatus>> entry : DebugScreenEntries.PROFILES.entrySet()) {
+        Map<DebugScreenProfile, Map<ResourceKey<DebugScreenEntry>, DebugScreenEntryStatus>> newProfiles = new LinkedHashMap<>();
+        for (Map.Entry<DebugScreenProfile, Map<ResourceKey<DebugScreenEntry>, DebugScreenEntryStatus>> entry : DebugScreenEntries.PROFILES.entrySet()) {
             var newMap = new LinkedHashMap<>(entry.getValue());
-            newMap.put(RECORDING_INFO_DEBUG_SCREEN_ID, DebugScreenEntryStatus.IN_OVERLAY);
+            newMap.put(RECORDING_INFO_DEBUG_SCREEN_KEY, DebugScreenEntryStatus.IN_OVERLAY);
             newProfiles.put(entry.getKey(), Collections.unmodifiableMap(newMap));
         }
         DebugScreenEntries.PROFILES = Collections.unmodifiableMap(newProfiles);
@@ -570,7 +572,7 @@ public class Flashback implements ModInitializer, ClientModInitializer {
             synchronizeTickingCanTickServer.set(true);
         });
 
-        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("flashback", "hud"), (graphics, delta) -> {
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("flashback", "hud"), graphics -> {
             ReplayServer replayServer = Flashback.getReplayServer();
             if (replayServer == null) {
                 return;
@@ -695,16 +697,22 @@ public class Flashback implements ModInitializer, ClientModInitializer {
                     && fakeScreenHudElement.fakeScreen() instanceof AbstractContainerScreen<?> containerScreen
                 ) {
                     List<Slot> menuSlotList = containerScreen.getMenu().slots;
-                    Set<Slot> slots = new HashSet<>();
-                    for (Integer slot : container.quickCraftSlots()) {
-                        if (slot < menuSlotList.size()) {
-                            slots.add(menuSlotList.get(slot));
+                    Set<SlotWidget> slotWidgets = new HashSet<>();
+                    for (Integer slotIndex : container.quickCraftSlots()) {
+                        if (slotIndex < menuSlotList.size()) {
+                            Slot slot = menuSlotList.get(slotIndex);
+                            for (Renderable renderable : containerScreen.renderables) {
+                                if (renderable instanceof SlotWidget slotWidget && slotWidget.slot() == slot) {
+                                    slotWidgets.add(slotWidget);
+                                    break;
+                                }
+                            }
                         }
                     }
 
-                    if (!Objects.equals(containerScreen.quickCraftSlots, slots)) {
+                    if (!Objects.equals(containerScreen.quickCraftSlots, slotWidgets)) {
                         containerScreen.quickCraftSlots.clear();
-                        containerScreen.quickCraftSlots.addAll(slots);
+                        containerScreen.quickCraftSlots.addAll(slotWidgets);
                     }
 
                     containerScreen.isQuickCrafting = container.isQuickCrafting();

@@ -58,6 +58,7 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -65,36 +66,10 @@ import java.util.OptionalInt;
 @Mixin(value = LevelRenderer.class, priority = 1100)
 public abstract class MixinLevelRenderer {
 
-    @Shadow @Final public ObjectArrayList<SectionRenderDispatcher.RenderSection> visibleSections;
-
-    @Shadow private @Nullable SectionRenderDispatcher sectionRenderDispatcher;
-
-    @Shadow @Final public SectionOcclusionGraph sectionOcclusionGraph;
-
-    @Shadow @Final private LevelTargetBundle targets;
-
-    @Shadow
-    @Final
-    private LevelRenderState levelRenderState;
-
     @Inject(method = "render", at = @At("HEAD"))
-    public void renderLevel(CallbackInfo ci, @Local(argsOnly = true) Vector4f fogColor, @Local(argsOnly = true) CameraRenderState cameraState) {
+    public void renderLevel(CallbackInfo ci, @Local(argsOnly = true) CameraRenderState cameraState) {
         ReplayUI.lastProjectionMatrix = new Matrix4f(cameraState.projectionMatrix);
         ReplayUI.lastViewQuaternion = new Quaternionf(cameraState.orientation);
-
-        EditorState editorState = EditorStateManager.getCurrent();
-        if (editorState != null) {
-            ReplayVisuals visuals = editorState.replayVisuals;
-
-            if (!visuals.renderSky) {
-                if (Flashback.isExporting() && Flashback.EXPORT_JOB.getSettings().transparent()) {
-                    fogColor.set(0f, 0f, 0f, 0f);
-                } else {
-                    float[] skyColour = visuals.skyColour;
-                    fogColor.set(skyColour[0], skyColour[1], skyColour[2], 1f);
-                }
-            }
-        }
     }
 
     @Inject(method = "render", at = @At("RETURN"))
@@ -122,8 +97,8 @@ public abstract class MixinLevelRenderer {
         }
     }
 
-    @WrapOperation(method = {"executeSolid", "executeClassicTransparency", "executeOit"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;renderGroup(Lnet/minecraft/client/renderer/chunk/ChunkSectionLayerGroup;Lcom/mojang/renderpearl/api/commands/RenderPass;Lcom/mojang/renderpearl/api/textures/GpuSampler;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Z)V"))
-    public void renderChunkSections(ChunkSectionsToRender instance, ChunkSectionLayerGroup group, RenderPass renderPass, GpuSampler sampler, GpuTextureView atlas, boolean renderWireframeTerrain, Operation<Void> original) {
+    @WrapOperation(method = {"executeSolid", "executeClassicTransparency", "executeOit"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;renderGroup(Lnet/minecraft/client/renderer/chunk/ChunkSectionLayerGroup;Lcom/mojang/renderpearl/api/commands/RenderPass;Lcom/mojang/renderpearl/api/textures/GpuSampler;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender$ImprovedFogTextures;ZZ)V"))
+    public void renderChunkSections(ChunkSectionsToRender instance, ChunkSectionLayerGroup group, RenderPass renderPass, GpuSampler sampler, GpuTextureView atlas, ChunkSectionsToRender.ImprovedFogTextures improvedFogTextures, boolean wireframe, boolean hasWaterMask, Operation<Void> original) {
         EditorState editorState = EditorStateManager.getCurrent();
         if (editorState != null) {
             if (!editorState.replayVisuals.renderBlocks) {
@@ -131,10 +106,10 @@ public abstract class MixinLevelRenderer {
             }
         }
 
-        original.call(instance, group, renderPass, sampler, atlas, renderWireframeTerrain);
+        original.call(instance, group, renderPass, sampler, atlas, improvedFogTextures, wireframe, hasWaterMask);
     }
 
-    @Inject(method = "lambda$addMainPass$0", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;executeOit(Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;Lnet/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame;)V", shift = At.Shift.BEFORE))
+    @Inject(method = "lambda$addMainPass$0", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;executeOit(Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;Lnet/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame;Z)V", shift = At.Shift.BEFORE))
     public void mainPass_executeOit(CallbackInfo ci) {
         if (Flashback.isExporting() && Flashback.EXPORT_JOB.getSettings().transparent()) {
             RenderTarget main = Minecraft.getInstance().gameRenderer.mainRenderTarget();
@@ -149,15 +124,25 @@ public abstract class MixinLevelRenderer {
                 this.roundAlphaBufferView = RenderSystem.getDevice().createTextureView(this.roundAlphaBuffer);
             }
 
-            try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "flashback round alpha render pass 1", this.roundAlphaBufferView, Optional.empty())) {
-                renderPass.setPipeline(RenderSystem.getCompiledPipeline(ShaderManager.BLIT_SCREEN));
+            try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
+                () -> "flashback round alpha render pass 1",
+                RenderPassLayouts.COLOR_ONLY,
+                this.roundAlphaBufferView,
+                Optional.empty())
+            ) {
+                renderPass.setPipeline(RenderSystem.getCompiledPipeline(ShaderManager.BLIT_SCREEN, renderPass.activeSubpass()));
                 RenderSystem.bindDefaultUniforms(renderPass);
                 renderPass.setUniform("InSampler", main.getColorTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
                 renderPass.draw(3, 1, 0, 0);
             }
 
-            try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "flashback round alpha render pass 2", main.getColorTextureView(), Optional.empty())) {
-                renderPass.setPipeline(RenderSystem.getCompiledPipeline(ShaderManager.BLIT_SCREEN_ROUND_ALPHA));
+            try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
+                () -> "flashback round alpha render pass 2",
+                RenderPassLayouts.COLOR_ONLY,
+                main.getColorTextureView(),
+                Optional.empty())
+            ) {
+                renderPass.setPipeline(RenderSystem.getCompiledPipeline(ShaderManager.BLIT_SCREEN_ROUND_ALPHA, renderPass.activeSubpass()));
                 RenderSystem.bindDefaultUniforms(renderPass);
                 renderPass.setUniform("InSampler", this.roundAlphaBufferView, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
                 renderPass.draw(3, 1, 0, 0);
@@ -184,45 +169,16 @@ public abstract class MixinLevelRenderer {
         }
     }
 
-    @Inject(method = "addSkyPass", at = @At("HEAD"), cancellable = true)
-    public void addSkyPass(CallbackInfo ci) {
+    @Inject(method = {"shouldRenderSky", "shouldRenderClouds"}, at = @At("HEAD"), cancellable = true)
+    public void shouldRenderSky(CallbackInfoReturnable<Boolean> cir) {
         EditorState editorState = EditorStateManager.getCurrent();
         if (editorState != null && !editorState.replayVisuals.renderSky) {
-            ci.cancel();
+            cir.setReturnValue(false);
         }
         ExportJob exportJob = Flashback.EXPORT_JOB;
         if (exportJob != null && exportJob.getSettings().projection() == ExportProjection.ORTHOGRAPHIC) {
-            ci.cancel();
+            cir.setReturnValue(false);
         }
     }
-
-//    @WrapOperation(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;setupRender(Lnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/culling/Frustum;ZZ)V"), require = 0)
-//    public void setupRender(LevelRenderer instance, Camera camera, Frustum frustum, boolean capturedFrustum, boolean isSpectator, Operation<Void> original) {
-//        if (PerfectFrames.isEnabled()) {
-//            boolean doCompile = true;
-//            while (doCompile) {
-//                doCompile = false;
-//
-//                int before = this.visibleSections.size();
-//                original.call(instance, camera, frustum, capturedFrustum, isSpectator);
-//                if (this.visibleSections.size() != before) {
-//                    doCompile = true;
-//                }
-//
-//                RenderRegionCache renderRegionCache = new RenderRegionCache();
-//                for (SectionRenderDispatcher.RenderSection renderSection : this.visibleSections) {
-//                    if (renderSection.isDirty()) {
-//                        this.sectionRenderDispatcher.rebuildSectionSync(renderSection, renderRegionCache);
-//                        renderSection.setNotDirty();
-//                        doCompile = true;
-//                    }
-//                }
-//
-//                this.sectionRenderDispatcher.uploadAllPendingUploads();
-//            }
-//        } else {
-//            original.call(instance, camera, frustum, capturedFrustum, isSpectator);
-//        }
-//    }
 
 }

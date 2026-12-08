@@ -59,9 +59,9 @@ public class ReplayPlayer extends ServerPlayer {
     @Override
     public CommonPlayerSpawnInfo createCommonSpawnInfo(ServerLevel serverLevel) {
         return new CommonPlayerSpawnInfo(serverLevel.dimensionTypeRegistration(), serverLevel.dimension(),
-            ((ServerLevelExt)serverLevel).flashback$getSeedHash(), this.gameMode.getGameModeForPlayer(),
+            this.gameMode.getGameModeForPlayer(),
             Optional.ofNullable(this.gameMode.getPreviousGameModeForPlayer()),
-            serverLevel.isDebug(), serverLevel.isFlat(), this.getLastDeathLocation(), this.getPortalCooldown(), serverLevel.getSeaLevel());
+            serverLevel.isFlat(), this.getLastDeathLocation(), this.getPortalCooldown(), serverLevel.getSeaLevel());
     }
 
     @Override

@@ -9,6 +9,7 @@ import com.moulberry.flashback.screen.EditReplayScreen;
 import com.moulberry.flashback.screen.ReplaySummary;
 import it.unimi.dsi.fastutil.booleans.BooleanConsumer;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.util.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -22,7 +23,6 @@ import net.minecraft.client.gui.screens.LoadingDotsText;
 import net.minecraft.client.gui.screens.ProgressScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.CommonComponents;
@@ -69,8 +69,8 @@ public abstract class ReplaySelectionEntry extends ObjectSelectionList.Entry<Rep
         }
 
         @Override
-        public void extractContent(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, boolean hovered, float partialTick) {
-            guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, SPRITES.get(true, hovered), this.getContentX() + 4, this.getContentY() + 2,
+        public void extractContent(GuiGraphicsExtractor guiGraphics, boolean hovered) {
+            guiGraphics.blitSprite(GuiPipeline.TEXTURED, SPRITES.get(true, hovered), this.getContentX() + 4, this.getContentY() + 2,
                     this.getContentWidth() - 8, this.getContentHeight() - 4);
 
             int p = (this.minecraft.gui.screen().width - this.minecraft.font.width(LOAD_REPLAY_LABEL)) / 2;
@@ -93,7 +93,7 @@ public abstract class ReplaySelectionEntry extends ObjectSelectionList.Entry<Rep
         }
 
         @Override
-        public void extractContent(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, boolean hovered, float partialTick) {
+        public void extractContent(GuiGraphicsExtractor guiGraphics, boolean hovered) {
             int p = (this.minecraft.gui.screen().width - this.minecraft.font.width(LOADING_LABEL)) / 2;
             int q = this.getContentY() + (this.getContentHeight() - this.minecraft.font.lineHeight) / 2;
             guiGraphics.text(this.minecraft.font, LOADING_LABEL, p, q, 0xFFFFFFFF, false);
@@ -138,7 +138,9 @@ public abstract class ReplaySelectionEntry extends ObjectSelectionList.Entry<Rep
         }
 
         @Override
-        public void extractContent(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, boolean hovered, float partialTick) {
+        public void extractContent(GuiGraphicsExtractor guiGraphics, boolean hovered) {
+            int mouseX = guiGraphics.mouseX();
+
             int x = this.getContentX();
             int y = this.getContentY();
             guiGraphics.text(this.minecraft.font, this.nameComponent, x + ICON_WIDTH + 3, y + 1, -1, false);
@@ -153,7 +155,7 @@ public abstract class ReplaySelectionEntry extends ObjectSelectionList.Entry<Rep
 
             guiGraphics.text(this.minecraft.font, "Replays: " + this.replayCount, x + ICON_WIDTH + 3, textY + 3, 0xFF808080, false);
 
-            guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, FOLDER_SPRITE, x, y, ICON_WIDTH, ICON_HEIGHT);
+            guiGraphics.blitSprite(GuiPipeline.TEXTURED, FOLDER_SPRITE, x, y, ICON_WIDTH, ICON_HEIGHT);
 
             if (hovered) {
                 guiGraphics.fill(x, y, x + ICON_WIDTH, y + ICON_HEIGHT, 0xa0909090);
@@ -161,7 +163,7 @@ public abstract class ReplaySelectionEntry extends ObjectSelectionList.Entry<Rep
                 boolean hoveredIcon = q < 32;
 
                 Identifier iconOverlay = hoveredIcon ? JOIN_HIGHLIGHTED_SPRITE : JOIN_SPRITE;
-                guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, iconOverlay, x, y, ICON_WIDTH, ICON_HEIGHT);
+                guiGraphics.blitSprite(GuiPipeline.TEXTURED, iconOverlay, x, y, ICON_WIDTH, ICON_HEIGHT);
             }
         }
 
@@ -169,7 +171,7 @@ public abstract class ReplaySelectionEntry extends ObjectSelectionList.Entry<Rep
         public boolean mouseClicked(MouseButtonEvent mouseButtonEvent, boolean doubleClick) {
             this.replaySelectionList.setSelected(this);
             if (mouseButtonEvent.x() - (double) this.replaySelectionList.getRowLeft() <= 32.0 || Util.getMillis() - this.lastClickTime < 250L) {
-                this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f));
+                this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
                 this.minecraft.gui.setScreen(new SelectReplayScreen(this.replaySelectionList.getScreen(), this.path));
                 return true;
             }
@@ -204,7 +206,10 @@ public abstract class ReplaySelectionEntry extends ObjectSelectionList.Entry<Rep
         }
 
         @Override
-        public void extractContent(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, boolean hovered, float partialTick) {
+        public void extractContent(GuiGraphicsExtractor guiGraphics, boolean hovered) {
+            int mouseX = guiGraphics.mouseX();
+            int mouseY = guiGraphics.mouseY();
+
             int x = this.getContentX();
             int y = this.getContentY();
 
@@ -237,7 +242,7 @@ public abstract class ReplaySelectionEntry extends ObjectSelectionList.Entry<Rep
             guiGraphics.text(this.minecraft.font, fileAndTime, x + ICON_WIDTH + 3, y + this.minecraft.font.lineHeight + 3, 0xFF808080, false);
             guiGraphics.text(this.minecraft.font, info, x + ICON_WIDTH + 3, y + this.minecraft.font.lineHeight + this.minecraft.font.lineHeight + 3, 0xFF808080, false);
 
-            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, this.icon.textureLocation(), x, y, 0.0f, 0.0f, 32, 32, 32, 32);
+            guiGraphics.blit(GuiPipeline.TEXTURED, this.icon.textureLocation(), x, y, 0.0f, 0.0f, 32, 32, 32, 32);
 
             if (hovered) {
                 guiGraphics.fill(x, y, x + ICON_WIDTH, y + ICON_HEIGHT, 0xa0909090);
@@ -256,7 +261,7 @@ public abstract class ReplaySelectionEntry extends ObjectSelectionList.Entry<Rep
                 } else {
                     iconOverlay = hoveredIcon ? JOIN_HIGHLIGHTED_SPRITE : JOIN_SPRITE;
                 }
-                guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, iconOverlay, x, y, ICON_WIDTH, ICON_HEIGHT);
+                guiGraphics.blitSprite(GuiPipeline.TEXTURED, iconOverlay, x, y, ICON_WIDTH, ICON_HEIGHT);
             }
         }
 
@@ -268,7 +273,7 @@ public abstract class ReplaySelectionEntry extends ObjectSelectionList.Entry<Rep
             this.replaySelectionList.setSelected(this);
             if (event.x() - (double) this.replaySelectionList.getRowLeft() <= 32.0 || Util.getMillis() - this.lastClickTime < 250L) {
                 if (this.canOpen()) {
-                    this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f));
+                    this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
                     this.openReplay();
                 }
                 return true;

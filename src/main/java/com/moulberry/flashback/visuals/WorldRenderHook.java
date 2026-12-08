@@ -6,9 +6,11 @@ import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
 import com.moulberry.flashback.Flashback;
 import com.moulberry.flashback.editor.ui.ReplayUI;
 import com.moulberry.flashback.playback.ReplayServer;
@@ -19,7 +21,9 @@ import com.moulberry.flashback.state.EditorStateManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.font.TextRenderable;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.RenderPassLayouts;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.variant.GuiRenderPipelineVariant;
 import net.minecraft.client.renderer.rendertype.PreparedRenderType;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -40,7 +44,7 @@ import java.util.OptionalDouble;
 public class WorldRenderHook {
 
     private static final RenderType MARKER_CIRCLE_RENDER_TYPE = RenderType.create("flashback:marker_circle", RenderSetup
-        .builder(RenderPipelines.GUI_TEXTURED)
+        .builder(stage -> RenderPipelines.gui(new RenderPipelines.GuiParameters(GuiRenderPipelineVariant.TEXTURED)))
         .withTexture("Sampler0", Identifier.parse("flashback:world_marker_circle.png"))
         .createRenderSetup()
     );
@@ -154,7 +158,7 @@ public class WorldRenderHook {
 
                 if (!drawsForType.isEmpty()) {
                     try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
-                        () -> "flashback replay markers",
+                        () -> "flashback replay markers", RenderPassLayouts.COLOR_DEPTH,
                         Objects.requireNonNull(mainTarget.getColorTextureView()), Optional.empty(),
                         Objects.requireNonNull(mainTarget.getDepthTextureView()), OptionalDouble.empty())
                     ) {

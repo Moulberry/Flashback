@@ -45,7 +45,10 @@ public record FlashbackClientPovChanges(UUID playerUuid, List<Packet<? super Cli
     public static class FlashbackClientPovChangesStreamCodec implements StreamCodec<RegistryFriendlyByteBuf, FlashbackClientPovChanges> {
         @Override
         public FlashbackClientPovChanges decode(RegistryFriendlyByteBuf friendlyByteBuf) {
-            var gamePacketCodec = getPacketCodecForRegistryAccess(friendlyByteBuf.registryAccess());
+            if (!(friendlyByteBuf.registries() instanceof RegistryAccess registryAccess)) {
+                throw new RuntimeException("Expected friendlyByteBuf to have RegistryAccess");
+            }
+            var gamePacketCodec = getPacketCodecForRegistryAccess(registryAccess);
 
             UUID playerUuid = friendlyByteBuf.readUUID();
             int packetCount = friendlyByteBuf.readVarInt();
@@ -54,7 +57,7 @@ public record FlashbackClientPovChanges(UUID playerUuid, List<Packet<? super Cli
 
             for (int i = 0; i < packetCount; i++) {
                 int size = friendlyByteBuf.readVarInt();
-                var slice = new RegistryFriendlyByteBuf(friendlyByteBuf.readSlice(size), friendlyByteBuf.registryAccess());
+                var slice = new RegistryFriendlyByteBuf(friendlyByteBuf.readSlice(size), registryAccess);
                 try {
                     packets.add(gamePacketCodec.decode(slice));
                 } catch (SkipPacketDecoderException ignored) {}
@@ -65,12 +68,15 @@ public record FlashbackClientPovChanges(UUID playerUuid, List<Packet<? super Cli
 
         @Override
         public void encode(RegistryFriendlyByteBuf friendlyByteBuf, FlashbackClientPovChanges povChanges) {
-            var gamePacketCodec = getPacketCodecForRegistryAccess(friendlyByteBuf.registryAccess());
+            if (!(friendlyByteBuf.registries() instanceof RegistryAccess registryAccess)) {
+                throw new RuntimeException("Expected friendlyByteBuf to have RegistryAccess");
+            }
+            var gamePacketCodec = getPacketCodecForRegistryAccess(registryAccess);
 
             friendlyByteBuf.writeUUID(povChanges.playerUuid);
             friendlyByteBuf.writeVarInt(povChanges.packets.size());
 
-            var tempByteBuf = new RegistryFriendlyByteBuf(Unpooled.buffer(), friendlyByteBuf.registryAccess());
+            var tempByteBuf = new RegistryFriendlyByteBuf(Unpooled.buffer(), registryAccess);
             for (Packet<? super ClientGamePacketListener> packet : povChanges.packets) {
                 tempByteBuf.clear();
                 gamePacketCodec.encode(tempByteBuf, packet);

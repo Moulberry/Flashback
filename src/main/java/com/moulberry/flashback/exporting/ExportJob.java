@@ -38,6 +38,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.font.TextRenderable;
 import net.minecraft.client.renderer.Projection;
 import net.minecraft.client.renderer.ProjectionMatrixBuffer;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.client.renderer.rendertype.PreparedRenderType;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.util.LightCoordsUtil;
@@ -278,8 +279,8 @@ public class ExportJob {
             }
 
             Minecraft.getInstance().getSoundManager().stop();
-            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_CHIME, 1.0f));
-            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BELL, 1.0f));
+            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_CHIME));
+            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BELL));
 
             if (this.firstFrame != null) {
                 this.firstFrame.close();
@@ -710,7 +711,7 @@ public class ExportJob {
         minecraft.runAllTasks();
         this.updateClientFreeze(frozen);
         if (!frozen) {
-            minecraft.getTextureManager().tick();
+            minecraft.getAtlasManager().tick();
         }
         minecraft.tick();
         this.updateSoundSource(minecraft);
@@ -1120,6 +1121,7 @@ public class ExportJob {
                         PreparedRenderType prepared = renderType.prepare();
                         try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
                             () -> "flashback export overlay",
+                            RenderPassLayouts.COLOR_DEPTH,
                             Objects.requireNonNull(displayTarget.getColorTextureView()), Optional.empty(),
                             Objects.requireNonNull(displayTarget.getDepthTextureView()), OptionalDouble.empty())
                         ) {

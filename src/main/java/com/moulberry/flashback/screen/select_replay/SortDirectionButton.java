@@ -1,9 +1,8 @@
 package com.moulberry.flashback.screen.select_replay;
 
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
@@ -26,7 +25,7 @@ public class SortDirectionButton extends Button {
     }
 
     @Override
-    protected void extractContents(GuiGraphicsExtractor guiGraphics, int i, int j, float f) {
+    protected void extractContents(GuiGraphicsExtractor guiGraphics) {
         super.extractDefaultSprite(guiGraphics);
 
         final int size = 16;
@@ -37,9 +36,9 @@ public class SortDirectionButton extends Button {
         int y = this.getY() + paddingY;
 
         if (this.sortDescending) {
-            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, DOWN_ARROW, x, y, 0f, 0f, size, size, size, size);
+            guiGraphics.blit(GuiPipeline.TEXTURED, DOWN_ARROW, x, y, 0f, 0f, size, size, size, size);
         } else {
-            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, UP_ARROW, x, y, 0f, 0f, size, size, size, size);
+            guiGraphics.blit(GuiPipeline.TEXTURED, UP_ARROW, x, y, 0f, 0f, size, size, size, size);
         }
     }
 

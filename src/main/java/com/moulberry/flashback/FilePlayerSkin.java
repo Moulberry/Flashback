@@ -2,7 +2,8 @@ package com.moulberry.flashback;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.core.ClientAsset;
 import net.minecraft.resources.Identifier;
@@ -18,20 +19,28 @@ public class FilePlayerSkin {
 
     private static class CleanState implements Runnable {
         private Identifier skinIdentifier;
+        private TextureResources textureResources;
 
-        public CleanState(Identifier skinIdentifier) {
+        public CleanState(Identifier skinIdentifier, TextureResources textureResources) {
             this.skinIdentifier = skinIdentifier;
+            this.textureResources = textureResources;
         }
 
         @Override
         public void run() {
             if (this.skinIdentifier != null) {
                 Identifier toClean = this.skinIdentifier;
+                TextureResources toClose = this.textureResources;
+
                 Minecraft.getInstance().execute(() -> {
                     Flashback.LOGGER.info("Cleaning player skin {} because it's no longer in use!", toClean);
                     Minecraft.getInstance().getTextureManager().release(toClean);
+
+                    toClose.close();
                 });
+
                 this.skinIdentifier = null;
+                this.textureResources = null;
             }
         }
     }
@@ -49,9 +58,7 @@ public class FilePlayerSkin {
         }
 
         Path path = Path.of(this.pathToSkin);
-        try (InputStream inputStream = Files.newInputStream(path)) {
-            NativeImage nativeImage = NativeImage.read(inputStream);
-
+        try (InputStream inputStream = Files.newInputStream(path); NativeImage nativeImage = NativeImage.read(inputStream)) {
             int w = nativeImage.getWidth();
             int h = nativeImage.getHeight();
 
@@ -62,11 +69,11 @@ public class FilePlayerSkin {
                 model = PlayerModelType.SLIM;
             }
 
-            DynamicTexture dynamicTexture = new DynamicTexture(() -> "file player skin", nativeImage);
-
             Identifier resourceLocation = Identifier.fromNamespaceAndPath("flashback", "skin_from_file/" + UUID.randomUUID());
-            Minecraft.getInstance().getTextureManager().register(resourceLocation, dynamicTexture);
-            GlobalCleaner.INSTANCE.register(this, new CleanState(resourceLocation));
+            TextureResources resources = TextureResources.from2dImage(() -> "flashback skin", nativeImage);
+
+            Minecraft.getInstance().getTextureManager().registerProvider(resourceLocation, new ExternalTextureProvider(resources));
+            GlobalCleaner.INSTANCE.register(this, new CleanState(resourceLocation, resources));
 
             this.playerSkin = PlayerSkin.insecure(new ClientAsset.ResourceTexture(resourceLocation, resourceLocation), null, null, model);
         } catch (Exception e) {

@@ -44,7 +44,7 @@ public class UnsupportedLoaderScreen extends Screen {
         this.message = MultiLineLabel.create(this.font, this.messageText, this.width - 50);
         int lines = this.message.getLineCount();
         int height = lines * this.font.lineHeight;
-        int buttonY = Mth.clamp(90 + height + 12, this.height / 6 + 96, this.height - 24);
+        int buttonY = Math.clamp(90 + height + 12, this.height / 6 + 96, this.height - 24);
 
         this.clearWidgets();
         if (this.countdown == 0) {
@@ -63,8 +63,8 @@ public class UnsupportedLoaderScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int i, int j, float f) {
-        super.extractRenderState(guiGraphics, i, j, f);
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics) {
+        super.extractRenderState(guiGraphics);
         guiGraphics.centeredText(this.font, this.title, this.width / 2, 70, 0xFFFFFFFF);
         this.message.visitLines(TextAlignment.CENTER, this.width /2, 90, this.font.lineHeight, guiGraphics.textRenderer());
 

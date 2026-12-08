@@ -45,15 +45,16 @@ public class SaveableFramebuffer implements AutoCloseable {
         };
 
         CommandEncoder commandEncoder = RenderSystem.getDevice().createCommandEncoder();
-        Runnable runnable = () -> {
-            try (GpuBufferSlice.MappedView mappedView = this.pbo.map(true, false)) {
-                this.downloaded = new ImageFrame(MemoryUtil.memAddress(mappedView.data()), width, height, format);
-            }
-        };
 
         try {
+            // todo after 26.4 this can be removed (on 26.3 as well)
             fixDepthDownload = true;
-            commandEncoder.copyTextureToBuffer(gpuTexture, this.pbo, 0, runnable, 0);
+            commandEncoder.copyTextureToBuffer(gpuTexture, this.pbo, 0, 0);
+            RenderSystem.queueFencedTask(() -> {
+                try (GpuBufferSlice.MappedView mappedView = this.pbo.map(true, false)) {
+                    this.downloaded = new ImageFrame(MemoryUtil.memAddress(mappedView.data()), width, height, format);
+                }
+            });
         } finally {
             fixDepthDownload = false;
         }

@@ -11,7 +11,7 @@ buildscript {
 }
 
 plugins {
-    id 'net.fabricmc.fabric-loom' version '1.15-SNAPSHOT'
+    id 'net.fabricmc.fabric-loom' version '1.19-SNAPSHOT'
     id 'com.gradleup.shadow' version "9.3.0"
     id 'maven-publish'
 }
@@ -67,7 +67,7 @@ dependencies {
     include(implementation(annotationProcessor("com.github.bawnorton.mixinsquared:mixinsquared-fabric:0.3.7-beta.1")))
 
     // Lattice (config)
-    include(implementation("com.moulberry:lattice:2.2.0"))
+    include(implementation("com.moulberry:lattice:2.3.0"))
 
     // Apache stuff
     include(implementation("org.apache.commons:commons-math3:3.6.1"))

@@ -39,6 +39,7 @@ import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.components.BossHealthOverlay;
 import net.minecraft.client.gui.components.LerpingBossEvent;
 import net.minecraft.client.gui.components.PlayerTabOverlay;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.client.gui.screens.LevelLoadingScreen;
@@ -237,7 +238,7 @@ public class Recorder {
 
     public String getDebugString() {
         StringBuilder builder = new StringBuilder();
-        builder.append("[Flashback] Recording. T: ");
+        builder.append("Recording. T: ");
         builder.append(this.writtenTicks);
         builder.append(". S: ");
         builder.append(this.metadata.chunks.size());
@@ -633,8 +634,8 @@ public class Recorder {
         if (screen instanceof AbstractContainerScreen<?> containerScreen) {
             Component title = containerScreen.getTitle();
             IntSet quickCraftSlots = new IntArraySet(containerScreen.quickCraftSlots.size());
-            for (Slot slot : containerScreen.quickCraftSlots) {
-                quickCraftSlots.add(slot.index);
+            for (SlotWidget slot : containerScreen.quickCraftSlots) {
+                quickCraftSlots.add(slot.slot().index);
             }
             aux.screen = new PovScreenType.Container(title, quickCraftSlots, containerScreen.isQuickCrafting, containerScreen.quickCraftingType);
         } else if (screen instanceof ChatScreen chatScreen) {
@@ -985,9 +986,8 @@ public class Recorder {
         List<Packet<? super ClientGamePacketListener>> gamePackets = new ArrayList<>();
 
         // Login packet
-        long hashedSeed = level.getBiomeManager().biomeZoomSeed;
-        CommonPlayerSpawnInfo commonPlayerSpawnInfo = new CommonPlayerSpawnInfo(level.dimensionTypeRegistration(), level.dimension(), hashedSeed,
-            gameMode.getPlayerMode(), Optional.ofNullable(gameMode.getPreviousPlayerMode()), level.isDebug(), level.getLevelData().isFlat, Optional.empty(), 0,
+        CommonPlayerSpawnInfo commonPlayerSpawnInfo = new CommonPlayerSpawnInfo(level.dimensionTypeRegistration(), level.dimension(),
+            gameMode.getPlayerMode(), Optional.ofNullable(gameMode.getPreviousPlayerMode()), level.getLevelData().isFlat, Optional.empty(), 0,
                 level.getSeaLevel());
         var loginPacket = new ClientboundLoginPacket(localPlayer.getId(), level.getLevelData().isHardcore(), connection.levels(),
             1, minecraft.options.getEffectiveRenderDistance(), level.getServerSimulationDistance(),

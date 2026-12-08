@@ -4,6 +4,7 @@ import com.mojang.serialization.Lifecycle;
 import com.moulberry.flashback.Flashback;
 import com.moulberry.flashback.exception.UnsupportedPacketException;
 import com.moulberry.flashback.registry.RegistryHelper;
+import net.minecraft.ReportedException;
 import net.minecraft.core.*;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.DisconnectionDetails;
@@ -11,6 +12,7 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.common.*;
 import net.minecraft.network.protocol.configuration.*;
 import net.minecraft.network.protocol.cookie.ClientboundCookieRequestPacket;
+import net.minecraft.network.protocol.game.ClientboundCommandsPacket;
 import net.minecraft.resources.RegistryDataLoader;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.RegistryLayer;
@@ -366,6 +368,15 @@ public class ReplayConfigurationPacketHandler implements ClientConfigurationPack
     @Override
     public void handleRequestCookie(ClientboundCookieRequestPacket clientboundCookieRequestPacket) {
         throw new UnsupportedPacketException(clientboundCookieRequestPacket);
+    }
+
+    @Override
+    public void handleCommands(ClientboundCommandsPacket packet) {
+    }
+
+    @Override
+    public void onPacketError(Packet<?> packet, Exception cause) throws ReportedException {
+        Flashback.LOGGER.error("Failed to handle packet {} during configuration", packet, cause);
     }
 
     @Override

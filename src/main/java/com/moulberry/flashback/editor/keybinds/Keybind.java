@@ -190,7 +190,7 @@ public class Keybind implements KeybindInterface {
         }
 
         int key = InputHelper.imguiKeyToSdlScancode(imguiKey);
-        return InputConstants.getKey(new KeyEvent(key, -1, 0)).getDisplayName().getString();
+        return InputConstants.getKey(new KeyEvent(key, -1, 0, false)).getDisplayName().getString();
     }
 
     public String longKeyIdentifier() {

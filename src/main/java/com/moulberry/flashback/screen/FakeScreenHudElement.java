@@ -13,9 +13,9 @@ import net.minecraft.ReportedException;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -98,7 +98,7 @@ public class FakeScreenHudElement implements HudElement {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
         if (this.rendering || (this.failedScreen != null && this.failedScreen == this.screenType)) {
             return;
         }
@@ -129,27 +129,26 @@ public class FakeScreenHudElement implements HudElement {
             }
 
             AbstractContainerMenu previousContainerMenu = player.containerMenu;
-            CursorType previousPendingCursor = graphics.pendingCursor;
             try {
                 if (fakeScreen instanceof AbstractContainerScreen<?> containerScreen) {
                     player.containerMenu = containerScreen.getMenu();
                 }
 
-                float partialTicks = deltaTracker.getGameTimeDeltaPartialTick(true);
+                float partialTicks = graphics.deltaTracker().getGameTimeDeltaPartialTick(true);
                 float mouseOriginX = fakeScreenType.mouseOriginX(fakeScreen);
                 float mouseOriginY = fakeScreenType.mouseOriginY(fakeScreen);
                 float offsetX = this.mouseOffsetX + (this.nextMouseOffsetX - this.mouseOffsetX) * partialTicks;
                 float offsetY = this.mouseOffsetY + (this.nextMouseOffsetY - this.mouseOffsetY) * partialTicks;
                 float mouseX = offsetX + mouseOriginX;
                 float mouseY = offsetY + mouseOriginY;
-                fakeScreen.extractRenderStateWithTooltipAndSubtitles(graphics, (int) mouseX, (int) mouseY, deltaTracker.getGameTimeDeltaTicks());
+                GuiGraphicsExtractor newGraphics = new GuiGraphicsExtractor(mc, graphics.guiRenderState, (int) mouseX, (int) mouseY);
+                fakeScreen.extractRenderStateWithTooltipAndSubtitles(newGraphics);
 
                 int scale = mc.getWindow().getGuiScale();
-                Identifier sprite = CursorSprites.fromCursorType(graphics.pendingCursor);
-                graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, (int) mouseX - 30/scale, (int) mouseY - 30/scale, 60/scale, 60/scale);
+                Identifier sprite = CursorSprites.fromCursorType(newGraphics.pendingCursor);
+                graphics.blitSprite(GuiPipeline.TEXTURED, sprite, (int) mouseX - 30/scale, (int) mouseY - 30/scale, 60/scale, 60/scale);
             } finally {
                 player.containerMenu = previousContainerMenu;
-                graphics.pendingCursor = previousPendingCursor;
             }
 
             this.failedScreen = null;

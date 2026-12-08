@@ -397,9 +397,9 @@ public class ReplayServer extends IntegratedServer {
             }
 
             @Override
-            public void removeAll() {
+            public void removeAllForShutdown() {
                 if (shutdownReason == null) {
-                    super.removeAll();
+                    super.removeAllForShutdown();
                 } else {
                     List<ServerPlayer> players = this.getPlayers();
                     for (ServerPlayer player : players) {
@@ -794,9 +794,7 @@ public class ReplayServer extends IntegratedServer {
 
                         positionUpdateSet.add(id);
                     } else if (!this.isFrozen) {
-                        byte yRot = (byte) Mth.floor(yaw * 256.0F / 360.0F);
-                        byte xRot = (byte) Mth.floor(pitch * 256.0F / 360.0F);
-                        this.getPlayerList().broadcastAll(PacketHelper.createTeleportForUnknown(id, x, y, z, yRot, xRot, onGround));
+                        this.getPlayerList().broadcastAll(PacketHelper.createTeleportForUnknown(id, x, y, z, yaw, pitch, headYaw, onGround));
                     }
                 }
             }
@@ -1190,7 +1188,8 @@ public class ReplayServer extends IntegratedServer {
 
                         if (!serverEntity.entity.isPassenger() && !serverEntity.positionCodec.getBase().equals(trackingPosition)) {
                             trackedEntity.sendToTrackingPlayers(new ClientboundEntityPositionSyncPacket(serverEntity.entity.getId(),
-                                position, serverEntity.entity.getYRot(), serverEntity.entity.getXRot(), serverEntity.wasOnGround));
+                                position, serverEntity.entity.getYRot(), serverEntity.entity.getXRot(), serverEntity.entity.getYHeadRot(),
+                                serverEntity.wasOnGround));
                             serverEntity.positionCodec.setBase(trackingPosition);
                             serverEntity.lastSentYRot = quantizedYRot;
                             serverEntity.lastSentXRot = quantizedXRot;

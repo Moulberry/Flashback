@@ -22,6 +22,7 @@ import it.unimi.dsi.fastutil.longs.LongSet;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLevelEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.ReportedException;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.core.*;
 import net.minecraft.core.registries.Registries;
@@ -281,6 +282,15 @@ public class ReplayGamePacketHandler implements ClientGamePacketListener {
     }
 
     @Override
+    public void handleAddEntityMotion(ClientboundAddEntityMotionPacket packet) {
+        Entity entity = this.getEntityOrPending(packet.id());
+        if (entity != null) {
+            entity.lerpMotion(entity.getDeltaMovement().add(packet.impulse()));
+        }
+        forward(entity, packet);
+    }
+
+    @Override
     public void handleAddObjective(ClientboundSetObjectivePacket clientboundSetObjectivePacket) {
         forward(clientboundSetObjectivePacket);
     }
@@ -524,10 +534,8 @@ public class ReplayGamePacketHandler implements ClientGamePacketListener {
     }
 
     @Override
-    public void handleExplosion(ClientboundExplodePacket e) {
-        ClientboundExplodePacket withoutKnockback = new ClientboundExplodePacket(e.center(), e.radius(), e.blockCount(),
-                Optional.empty(), e.explosionParticle(), e.explosionSound(), e.blockParticles(), e.playSound());
-        forward(withoutKnockback);
+    public void handleExplosion(ClientboundExplodePacket packet) {
+        forward(packet);
     }
 
     @Override
@@ -735,8 +743,6 @@ public class ReplayGamePacketHandler implements ClientGamePacketListener {
             PrimaryLevelData.SpecialWorldProperty specialWorldProperty;
             if (spawnInfo.isFlat()) {
                 specialWorldProperty = PrimaryLevelData.SpecialWorldProperty.FLAT;
-            } else if (spawnInfo.isDebug()) {
-                specialWorldProperty = PrimaryLevelData.SpecialWorldProperty.DEBUG;
             } else {
                 specialWorldProperty = PrimaryLevelData.SpecialWorldProperty.NONE;
             }
@@ -809,7 +815,7 @@ public class ReplayGamePacketHandler implements ClientGamePacketListener {
             Holder.Reference<Biome> plains = this.replayServer.registryAccess().lookupOrThrow(Registries.BIOME).get(Biomes.PLAINS).get();
             LevelStem levelStem = new LevelStem(commonPlayerSpawnInfo.dimensionType(), new EmptyLevelSource(plains));
             ServerLevel serverLevel = new ServerLevel(this.replayServer, this.replayServer.executor, this.replayServer.storageSource,
-                serverLevelData, dimension, levelStem, false, commonPlayerSpawnInfo.seed(), List.of(), false);
+                serverLevelData, dimension, levelStem, List.of(), false);
             serverLevel.noSave = true;
             ServerLevelEvents.LOAD.invoker().onLevelLoad(this.replayServer, serverLevel);
             this.replayServer.levels.put(dimension, serverLevel);
@@ -822,7 +828,6 @@ public class ReplayGamePacketHandler implements ClientGamePacketListener {
 
         ServerLevel newLevel = this.replayServer.getLevel(dimension);
         ((ServerLevelExt) newLevel).flashback$setCanSpawnEntities(false);
-        ((ServerLevelExt) newLevel).flashback$setSeedHash(commonPlayerSpawnInfo.seed());
         this.replayServer.followLocalPlayerNextTickIfWrongDimension = true;
 
         if (newLevel != oldLevel) {
@@ -1198,10 +1203,10 @@ public class ReplayGamePacketHandler implements ClientGamePacketListener {
 
     @Override
     public void handleTakeItemEntity(ClientboundTakeItemEntityPacket clientboundTakeItemEntityPacket) {
-        Entity taker = this.level().getEntity(clientboundTakeItemEntityPacket.getPlayerId());
+        Entity taker = this.level().getEntity(clientboundTakeItemEntityPacket.playerId());
         forward(taker, clientboundTakeItemEntityPacket);
 
-        Entity taken = this.level().getEntity(clientboundTakeItemEntityPacket.getItemId());
+        Entity taken = this.level().getEntity(clientboundTakeItemEntityPacket.itemId());
         if (taken != null) {
             taken.discard();
         }
@@ -1697,6 +1702,11 @@ public class ReplayGamePacketHandler implements ClientGamePacketListener {
 
     @Override
     public void onDisconnect(DisconnectionDetails disconnectionDetails) {
+    }
+
+    @Override
+    public void onPacketError(Packet<?> packet, Exception cause) throws ReportedException {
+        Flashback.LOGGER.error("Failed to handle packet {} during game", packet, cause);
     }
 
     @Override

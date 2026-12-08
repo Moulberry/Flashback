@@ -4,11 +4,13 @@ import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.commands.RenderPass;
+import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import com.moulberry.flashback.editor.ui.ReplayUI;
 import com.moulberry.flashback.visuals.ShaderManager;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector4f;
 
@@ -33,16 +35,17 @@ public class SaveableFramebufferQueue implements AutoCloseable {
     private final GpuTextureView flipDepthBufferView;
 
     private final TransformDepthUniform transformDepthUniform = new TransformDepthUniform();
+    private static final RenderPassLayout DEPTH_AS_COLOUR_LAYOUT = RenderPassLayout.simple("Flashback Color As Depth", GpuFormat.R32_FLOAT);
 
     public SaveableFramebufferQueue(int width, int height) {
         this.width = width;
         this.height = height;
 
-        this.flipBuffer = RenderSystem.getDevice().createTexture(() -> "flip buffer", GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_RENDER_ATTACHMENT,
+        this.flipBuffer = RenderSystem.getDevice().createTexture(() -> "flip buffer", GpuTexture.USAGE_COPY_SRC | GpuTexture.USAGE_RENDER_ATTACHMENT,
             GpuFormat.RGBA8_UNORM, width, height, 1, 1);
         this.flipBufferView = RenderSystem.getDevice().createTextureView(this.flipBuffer);
 
-        this.flipDepthBuffer = RenderSystem.getDevice().createTexture(() -> "flip depth buffer", GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_RENDER_ATTACHMENT,
+        this.flipDepthBuffer = RenderSystem.getDevice().createTexture(() -> "flip depth buffer", GpuTexture.USAGE_COPY_SRC | GpuTexture.USAGE_RENDER_ATTACHMENT,
             GpuFormat.R32_FLOAT, width, height, 1, 1);
         this.flipDepthBufferView = RenderSystem.getDevice().createTextureView(this.flipDepthBuffer);
     }
@@ -58,8 +61,13 @@ public class SaveableFramebufferQueue implements AutoCloseable {
     private void blitFlip(RenderTarget src, boolean supersampling) {
         FilterMode filterMode = supersampling ? FilterMode.LINEAR : FilterMode.NEAREST;
 
-        try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "flashback flip pass", this.flipBufferView, Optional.of(CLEAR_COLOR))) {
-            renderPass.setPipeline(RenderSystem.getCompiledPipeline(ShaderManager.BLIT_SCREEN_FLIP));
+        try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
+            () -> "flashback flip pass",
+            RenderPassLayouts.COLOR_ONLY,
+            this.flipBufferView,
+            Optional.of(CLEAR_COLOR))
+        ) {
+            renderPass.setPipeline(RenderSystem.getCompiledPipeline(ShaderManager.BLIT_SCREEN_FLIP, renderPass.activeSubpass()));
             RenderSystem.bindDefaultUniforms(renderPass);
             renderPass.setUniform("InSampler", src.getColorTextureView(), RenderSystem.getSamplerCache().getClampToEdge(filterMode));
             renderPass.draw(3, 1, 0, 0);
@@ -69,8 +77,13 @@ public class SaveableFramebufferQueue implements AutoCloseable {
     private void blitTransformDepth(RenderTarget src) {
         var uniforms = this.transformDepthUniform.getOrUpdate(ReplayUI.lastProjectionMatrix);
 
-        try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "flashback depth flip pass", this.flipDepthBufferView, Optional.of(CLEAR_COLOR))) {
-            renderPass.setPipeline(RenderSystem.getCompiledPipeline(ShaderManager.BLIT_TRANSFORM_DEPTH));
+        try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
+            () -> "flashback depth flip pass",
+            DEPTH_AS_COLOUR_LAYOUT,
+            this.flipDepthBufferView,
+            Optional.of(CLEAR_COLOR))
+        ) {
+            renderPass.setPipeline(RenderSystem.getCompiledPipeline(ShaderManager.BLIT_TRANSFORM_DEPTH, renderPass.activeSubpass()));
             RenderSystem.bindDefaultUniforms(renderPass);
             renderPass.setUniform("TransformDepth", uniforms);
             renderPass.setUniform("InSampler", src.getDepthTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));

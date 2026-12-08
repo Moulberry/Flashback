@@ -23,7 +23,8 @@ public class BottomTextWidget extends AbstractWidget {
         return this;
     }
 
-    public void extractWidgetRenderState(GuiGraphicsExtractor guiGraphics, int i, int j, float f) {
+    @Override
+    public void extractWidgetRenderState(GuiGraphicsExtractor guiGraphics) {
         Component component = this.getMessage();
 
         int width = this.getWidth();

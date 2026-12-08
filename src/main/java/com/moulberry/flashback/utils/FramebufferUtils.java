@@ -15,6 +15,7 @@ import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import com.moulberry.flashback.visuals.FlashbackDrawBuffer;
 import com.moulberry.flashback.visuals.ShaderManager;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import org.joml.Vector4f;
 
 import java.util.Optional;
@@ -60,8 +61,13 @@ public class FramebufferUtils {
                 RenderSystem.AutoStorageIndexBuffer autoStorageIndexBuffer = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
                 GpuBuffer indexBuffer = autoStorageIndexBuffer.getBuffer(6);
 
-                try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "flashback blit", to.getColorTextureView(), Optional.empty())) {
-                    renderPass.setPipeline(RenderSystem.getCompiledPipeline(ShaderManager.BLIT_SCREEN_WITH_UV));
+                try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
+                    () -> "flashback blit",
+                    RenderPassLayouts.COLOR_ONLY,
+                    to.getColorTextureView(),
+                    Optional.empty())
+                ) {
+                    renderPass.setPipeline(RenderSystem.getCompiledPipeline(ShaderManager.BLIT_SCREEN_WITH_UV, renderPass.activeSubpass()));
                     RenderSystem.bindDefaultUniforms(renderPass);
                     renderPass.setVertexBuffer(0, drawBuffer.getVertexBuffer().slice());
                     renderPass.setIndexBuffer(indexBuffer, autoStorageIndexBuffer.type());

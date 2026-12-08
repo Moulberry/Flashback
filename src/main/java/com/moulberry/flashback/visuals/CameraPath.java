@@ -21,6 +21,7 @@ import com.moulberry.flashback.state.EditorState;
 import com.moulberry.flashback.state.EditorStateManager;
 import com.moulberry.flashback.state.KeyframeTrack;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.client.renderer.fog.FogRenderer;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
@@ -120,6 +121,7 @@ public class CameraPath {
                     var mainTarget = Minecraft.getInstance().gameRenderer.mainRenderTarget();
                     try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
                         () -> "flashback camera path lines",
+                        RenderPassLayouts.COLOR_DEPTH,
                         Objects.requireNonNull(mainTarget.getColorTextureView()), Optional.empty(),
                         Objects.requireNonNull(mainTarget.getDepthTextureView()), OptionalDouble.empty())
                     ) {

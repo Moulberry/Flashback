@@ -4,8 +4,6 @@
   "plugin": "com.moulberry.mixinconstraints.ConstraintsMixinPlugin",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "MixinDebugScreenEntryList",
-    "MixinDebugScreenOverlay",
     "MixinGlCommandEncoder",
     "MixinLanguageManager",
     "MixinLevelExtractor",
@@ -17,6 +15,9 @@
     "MixinWindow",
     "audio.MixinAudioLibrary",
     "audio.MixinSoundEngine",
+    "debug_screen.MixinDebugScreenEntries",
+    "debug_screen.MixinDebugScreenEntryList",
+    "debug_screen.MixinDebugScreenOverlay",
     "language.MixinClientLanguage",
     "millis.MixinSectionRenderDispatcherRenderSection",
     "millis.MixinTextureTransform",

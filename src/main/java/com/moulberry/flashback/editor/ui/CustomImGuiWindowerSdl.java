@@ -439,7 +439,7 @@ public class CustomImGuiWindowerSdl implements CustomImGuiWindower {
         }
 
         var options = Minecraft.getInstance().options;
-        var keyEvent = new KeyEvent(keyboardEvent.scancode(), keyboardEvent.key(), keyboardEvent.mod());
+        var keyEvent = new KeyEvent(keyboardEvent.scancode(), keyboardEvent.key(), keyboardEvent.mod(), false);
 
         // If any Minecraft keybinds would be triggered while focusing the main frame, pass to minecraft
         if (ReplayUI.isMainFrameActive()) {

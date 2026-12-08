@@ -16,10 +16,12 @@ import com.moulberry.flashback.visuals.CameraRotation;
 import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
 import org.joml.Quaternionf;
 import org.joml.Vector2f;
 import org.joml.Vector3d;
@@ -157,11 +159,11 @@ public abstract class MixinCamera {
         original.call(instance, zNear, zFar, fov, width, height);
     }
 
-    @Inject(method = "createProjectionMatrixForCulling", at = @At("HEAD"), cancellable = true)
-    public void createProjectionMatrixForCulling(CallbackInfoReturnable<Matrix4f> cir) {
+    @WrapOperation(method = "createCullFrustum", at = @At(value = "NEW", target = "(Lorg/joml/Matrix4fc;Lorg/joml/Matrix4f;)Lnet/minecraft/client/renderer/culling/Frustum;"))
+    public Frustum createCullFrustum_newFrustum(Matrix4fc modelView, Matrix4f projection, Operation<Frustum> original) {
         ExportJob exportJob = Flashback.EXPORT_JOB;
         if (exportJob != null && exportJob.getSettings().projection() == ExportProjection.ORTHOGRAPHIC) {
-            Matrix4f projection = new Matrix4f();
+            projection = new Matrix4f();
 
             float fovForCulling = Math.max(this.fov, this.minecraft.options.fov().get().intValue());
 
@@ -179,8 +181,8 @@ public abstract class MixinCamera {
                 this.depthFar,
                 RenderSystem.getDevice().getDeviceInfo().isZZeroToOne()
             );
-            cir.setReturnValue(projection);
         }
+        return original.call(modelView, projection);
     }
 
 }

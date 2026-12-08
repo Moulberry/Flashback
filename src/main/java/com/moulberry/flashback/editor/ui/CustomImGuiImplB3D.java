@@ -1,5 +1,7 @@
 package com.moulberry.flashback.editor.ui;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.pipeline.IndexType;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
@@ -7,8 +9,8 @@ import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
 import com.mojang.renderpearl.api.pipeline.UniformType;
 import com.mojang.renderpearl.api.commands.CommandEncoder;
 import com.mojang.renderpearl.api.device.GpuDevice;
@@ -18,7 +20,6 @@ import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
 import com.moulberry.flashback.utils.FramebufferUtils;
 import imgui.moulberry90.ImDrawData;
 import imgui.moulberry90.ImFontAtlas;
@@ -30,6 +31,8 @@ import it.unimi.dsi.fastutil.ints.IntList;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
+import net.minecraft.client.renderer.RenderPassLayouts;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import org.joml.Vector4f;
 import org.joml.Vector4fc;
@@ -86,10 +89,10 @@ public class CustomImGuiImplB3D implements CustomImGuiRenderer {
             .withUniform("Sampler0", UniformType.COMBINED_IMAGE_SAMPLER)
             .build();
         var vertexFormat = VertexFormat.builder(0)
-            .addAttribute("Position", GpuFormat.RG32_FLOAT)
-            .addAttribute("UV", GpuFormat.RG32_FLOAT)
-            .addAttribute("Color", GpuFormat.RGBA8_UNORM)
-            .build();
+                                       .addAttribute("Position", GpuFormat.RG32_FLOAT)
+                                       .addAttribute("UV", GpuFormat.RG32_FLOAT)
+                                       .addAttribute("Color", GpuFormat.RGBA8_UNORM)
+                                       .build();
         this.renderPipeline = RenderPipeline.builder()
                                             .withLocation(Identifier.fromNamespaceAndPath("flashback", "imgui"))
                                             .withVertexShader(Identifier.fromNamespaceAndPath("flashback", "core/imgui_b3d"))
@@ -267,6 +270,7 @@ public class CustomImGuiImplB3D implements CustomImGuiRenderer {
 
         try (RenderPass renderPass = encoder.createRenderPass(
             () -> "Flashback ImGui Render Pass",
+            RenderPassLayouts.COLOR_ONLY,
             this.renderTarget.getColorTextureView(),
             Optional.of(CLEAR_COLOUR),
             null,
@@ -282,7 +286,7 @@ public class CustomImGuiImplB3D implements CustomImGuiRenderer {
             renderPass.setVertexBuffer(0, this.vertexBuffer.slice());
             renderPass.setIndexBuffer(this.indexBuffer, indexType);
             renderPass.setUniform("UBO", this.uniforms);
-            renderPass.setPipeline(RenderSystem.getCompiledPipeline(this.renderPipeline));
+            renderPass.setPipeline(RenderSystem.getCompiledPipeline(this.renderPipeline, renderPass.activeSubpass()));
 
             ImVec2 clipOffset = drawData.getDisplayPos();
             ImVec2 clipScale = drawData.getFramebufferScale();

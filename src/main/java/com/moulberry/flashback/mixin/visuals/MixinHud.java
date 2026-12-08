@@ -40,7 +40,7 @@ public abstract class MixinHud {
     private boolean shouldHideElements = false;
 
     @Inject(method = "extractRenderState", at = @At("HEAD"))
-    public void extractRenderState_updateCameraGameType(GuiGraphicsExtractor guiGraphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+    public void extractRenderState_updateCameraGameType(CallbackInfo ci) {
         this.shouldHideElements = false;
         this.cameraGameType = null;
         if (Flashback.isInReplay()) {
@@ -61,7 +61,7 @@ public abstract class MixinHud {
     }
 
     @Inject(method = "extractChat", at = @At("HEAD"), cancellable = true, require = 0)
-    public void extractChat(GuiGraphicsExtractor guiGraphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+    public void extractChat(CallbackInfo ci) {
         if (this.shouldHideElements) {
             EditorState editorState = EditorStateManager.getCurrent();
             if (editorState != null && !editorState.replayVisuals.showChat) {
@@ -71,7 +71,7 @@ public abstract class MixinHud {
     }
 
     @Inject(method = "extractTitle", at = @At("HEAD"), cancellable = true, require = 0)
-    public void extractTitle(GuiGraphicsExtractor guiGraphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+    public void extractTitle(CallbackInfo ci) {
         if (this.shouldHideElements) {
             EditorState editorState = EditorStateManager.getCurrent();
             if (editorState != null && !editorState.replayVisuals.showTitleText) {
@@ -81,7 +81,7 @@ public abstract class MixinHud {
     }
 
     @Inject(method = "extractScoreboardSidebar", at = @At("HEAD"), cancellable = true, require = 0)
-    public void extractScoreboardSidebar(GuiGraphicsExtractor guiGraphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+    public void extractScoreboardSidebar(CallbackInfo ci) {
         if (this.shouldHideElements) {
             EditorState editorState = EditorStateManager.getCurrent();
             if (editorState != null && !editorState.replayVisuals.showScoreboard) {
@@ -91,7 +91,7 @@ public abstract class MixinHud {
     }
 
     @Inject(method = "extractOverlayMessage", at = @At("HEAD"), cancellable = true, require = 0)
-    public void extractOverlayMessage(GuiGraphicsExtractor guiGraphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+    public void extractOverlayMessage(CallbackInfo ci) {
         if (this.shouldHideElements) {
             EditorState editorState = EditorStateManager.getCurrent();
             if (editorState != null && !editorState.replayVisuals.showActionBar) {
@@ -108,7 +108,7 @@ public abstract class MixinHud {
     }
 
     @Inject(method = "extractHotbarAndDecorations", at = @At("HEAD"), cancellable = true, require = 0)
-    public void extractHotbarAndDecorations(GuiGraphicsExtractor guiGraphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+    public void extractHotbarAndDecorations(CallbackInfo ci) {
         if (this.shouldHideElements) {
             EditorState editorState = EditorStateManager.getCurrent();
             if (editorState != null && !editorState.replayVisuals.showHotbar) {
