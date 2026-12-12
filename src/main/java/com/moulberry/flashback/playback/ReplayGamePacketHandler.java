@@ -277,7 +277,9 @@ public class ReplayGamePacketHandler implements ClientGamePacketListener {
             this.spawnPlayer(packet, playerInfo.getProfile(), playerInfo.getGameMode());
             return null;
         } else {
-            return entityType.create(this.level(), EntitySpawnReason.LOAD);
+            // Like the client (ClientPacketListener), ignore the spawn checks: the recording shows the entity, and
+            // EntityType.canSpawn would refuse every hostile mob while the replayed difficulty is Peaceful.
+            return entityType.create(this.level(), new EntitySpawnRequest(EntitySpawnReason.LOAD, true));
         }
     }
 
