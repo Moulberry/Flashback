@@ -32,16 +32,6 @@ public abstract class MixinGameRenderer {
     @Final
     Minecraft minecraft;
 
-    @WrapOperation(method = "extractOptions", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Options;getCloudStatus()Lnet/minecraft/client/CloudStatus;"), require = 0)
-    public CloudStatus extractOptions_getCloudStatus(Options instance, Operation<CloudStatus> original) {
-        EditorState editorState = EditorStateManager.getCurrent();
-        if (editorState != null && !editorState.replayVisuals.renderSky) {
-            return CloudStatus.OFF;
-        } else {
-            return original.call(instance);
-        }
-    }
-
     @WrapWithCondition(method = "render", at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/api/commands/CommandEncoder;clearDepthTexture(Lcom/mojang/renderpearl/api/textures/GpuTexture;D)V", remap = false, ordinal = 0))
     public boolean render_noGui_noClearDepth(CommandEncoder instance, GpuTexture gpuTexture, double v) {
         return !Flashback.isExporting() || !Flashback.EXPORT_JOB.getSettings().noGui();
