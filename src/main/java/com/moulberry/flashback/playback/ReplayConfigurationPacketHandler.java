@@ -203,9 +203,7 @@ public class ReplayConfigurationPacketHandler implements ClientConfigurationPack
                                     registries.add(mapped.freeze());
                                     continue;
                                 }
-                            } catch (Exception ignored) {
-                                registries.add(registryEntry.value());
-                            }
+                            } catch (Exception ignored) {}
                         }
 
                         registries.add(registryEntry.value());
