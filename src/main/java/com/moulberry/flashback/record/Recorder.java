@@ -376,7 +376,10 @@ public class Recorder {
             this.partialPositions.clear();
         }
 
-        this.finishedPausing |= this.wasPaused && !this.isPaused;
+        if (this.wasPaused && !this.isPaused) {
+            this.wasPaused = false;
+            this.finishedPausing = true;
+        }
 
         boolean writeChunk = close;
         if (minecraft.level != null) {
@@ -425,10 +428,6 @@ public class Recorder {
             if (minecraft.level != null) {
                 this.lastDimensionType = minecraft.level.dimension();
             }
-        }
-
-        if (!this.isPaused) {
-            this.wasPaused = false;
         }
     }
 
