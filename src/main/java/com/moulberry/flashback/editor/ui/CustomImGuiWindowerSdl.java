@@ -162,6 +162,10 @@ public class CustomImGuiWindowerSdl implements CustomImGuiWindower {
         SDLEvents.SDL_EVENT_KEY_DOWN, SDLEvents.SDL_EVENT_KEY_UP);
 
     public boolean processEvent(SDL_Event event) {
+        if (!ReplayUI.isInitialized()) {
+            return false;
+        }
+
         long window = SDLEvents.SDL_GetWindowFromEvent(event);
         if (this.windowId != window) {
             return false;

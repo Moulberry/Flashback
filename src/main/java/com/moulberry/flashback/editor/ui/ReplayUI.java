@@ -477,6 +477,10 @@ public class ReplayUI {
         return true;
     }
 
+    public static boolean isInitialized() {
+        return initialized;
+    }
+
     public static boolean isActive() {
         return activeLastFrame;
     }
