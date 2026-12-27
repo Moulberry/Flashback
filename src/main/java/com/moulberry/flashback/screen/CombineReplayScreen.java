@@ -48,6 +48,7 @@ import org.jetbrains.annotations.Nullable;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 
 public class CombineReplayScreen extends Screen {
@@ -63,6 +64,7 @@ public class CombineReplayScreen extends Screen {
     private Button firstReplayButton;
     private Button secondReplayButton;
     private Button outputButton;
+    private Button doCombineButton;
 
     protected CombineReplayScreen(@Nullable Screen lastScreen, @Nullable Path firstReplay, @Nullable Path secondReplay, @Nullable Path output) {
         super(Component.translatable("flashback.combine_replay"));
@@ -106,6 +108,7 @@ public class CombineReplayScreen extends Screen {
                 if (pathStr != null) {
                     this.firstReplay = Path.of(pathStr);
                     this.firstReplayButton.setMessage(Component.literal(this.firstReplay.toString()));
+                    this.updateCombineButtonState();
                 }
             });
         }).width(204).build();
@@ -121,6 +124,7 @@ public class CombineReplayScreen extends Screen {
                 if (pathStr != null) {
                     this.secondReplay = Path.of(pathStr);
                     this.secondReplayButton.setMessage(Component.literal(this.secondReplay.toString()));
+                    this.updateCombineButtonState();
                 }
             });
         }).width(204).build();
@@ -136,6 +140,7 @@ public class CombineReplayScreen extends Screen {
                 if (pathStr != null) {
                     this.output = Path.of(pathStr);
                     this.outputButton.setMessage(Component.literal(this.output.toString()));
+                    this.updateCombineButtonState();
                 }
             });
         }).width(204).build();
@@ -143,7 +148,7 @@ public class CombineReplayScreen extends Screen {
 
         rowHelper.addChild(new BottomTextWidget(204, 10, Component.literal(""), this.font), 2);
 
-        rowHelper.addChild(Button.builder(Component.translatable("flashback.combine_replay.do_combine"), button -> {
+        this.doCombineButton = Button.builder(Component.translatable("flashback.combine_replay.do_combine"), button -> {
             try {
                 PackRepository packRepository = ServerPacksSource.createVanillaTrustedRepository();
                 packRepository.reload();
@@ -178,8 +183,9 @@ public class CombineReplayScreen extends Screen {
                 Minecraft.getInstance().gui.setScreen(new AlertScreen(() -> Minecraft.getInstance().gui.setScreen(this.lastScreen),
                     Component.translatable("flashback.combine_replay.error"), Component.literal(e.getMessage())));
             }
+        }).width(98).build();
+        rowHelper.addChild(this.doCombineButton, 1);
 
-        }).width(98).build(), 1);
         rowHelper.addChild(Button.builder(CommonComponents.GUI_CANCEL, button -> {
             Minecraft.getInstance().gui.setScreen(this.lastScreen);
         }).width(98).build(), 1);
@@ -188,7 +194,15 @@ public class CombineReplayScreen extends Screen {
         FrameLayout.alignInRectangle(gridLayout, 0, 0, this.width, this.height, 0.5f, 0.5f);
         gridLayout.visitWidgets(this::addRenderableWidget);
 
+        this.updateCombineButtonState();
         this.setInitialFocus(replayNameEditBox);
+    }
+
+    public void updateCombineButtonState() {
+        this.doCombineButton.active = this.firstReplay != null && this.secondReplay != null && this.output != null
+            && !Objects.equals(this.firstReplay, this.secondReplay)
+            && !Objects.equals(this.firstReplay, this.output)
+            && !Objects.equals(this.secondReplay, this.output);
     }
 
     @Override

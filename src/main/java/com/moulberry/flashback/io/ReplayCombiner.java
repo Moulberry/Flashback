@@ -37,6 +37,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.zip.Deflater;
 import java.util.zip.ZipEntry;
@@ -46,6 +47,13 @@ public class ReplayCombiner {
 
     public static void combine(RegistryAccess registryAccess, String replayName, Path first, Path second, Path output) throws Exception {
         StreamCodec<ByteBuf, Packet<? super ClientGamePacketListener>> gamePacketCodec = GameProtocols.CLIENTBOUND_TEMPLATE.bind(RegistryFriendlyByteBuf.decorator(registryAccess)).codec();
+
+        if (Objects.equals(first, second)) {
+            throw new RuntimeException("Cannot combine replay with itself");
+        }
+        if (Objects.equals(first, output) || Objects.equals(second, output)) {
+            throw new RuntimeException("Output file cannot be one of the input files");
+        }
 
         try (FileSystem firstFileSystem = FileSystems.newFileSystem(first);
              FileSystem secondFileSystem = FileSystems.newFileSystem(second)) {
