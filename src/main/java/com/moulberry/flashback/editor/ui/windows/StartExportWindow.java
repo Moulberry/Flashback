@@ -540,9 +540,9 @@ public class StartExportWindow {
     }
 
     private static int stringToBitrate(String string) {
-        int number = 0;
-        int modifier = 1;
-        int total = 0;
+        long number = 0;
+        long modifier = 1;
+        long total = 0;
 
         for (char c : string.toCharArray()) {
             if (c >= '0' && c <= '9') {
@@ -565,7 +565,7 @@ public class StartExportWindow {
 
         total += number * modifier;
 
-        return total;
+        return (int) Math.min(2_000_000_000L, total);
     }
 
     private static String bitrateToString(int bitrate) {
