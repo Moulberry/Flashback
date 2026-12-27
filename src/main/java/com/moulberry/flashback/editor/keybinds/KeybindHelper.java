@@ -9,6 +9,7 @@ public class KeybindHelper {
 
     public static String imguiToConfig(int imgui) {
         return switch (imgui) {
+            case Keybind.FAKE_SCROLL_KEY -> "scroll";
             case -ImGuiMouseButton.Left-1 -> "mouseleft";
             case -ImGuiMouseButton.Middle-1 -> "mousemiddle";
             case -ImGuiMouseButton.Right-1 -> "mouseright";
@@ -137,6 +138,7 @@ public class KeybindHelper {
 
     public static int configToImgui(String config) {
         return switch (config.toLowerCase(Locale.ROOT).replace("_", "").trim()) {
+            case "scroll" -> Keybind.FAKE_SCROLL_KEY;
             case "mouseleft", "mouse1" -> -ImGuiMouseButton.Left-1;
             case "mousemiddle", "mouse2" -> -ImGuiMouseButton.Middle-1;
             case "mouseright", "mouse3" -> -ImGuiMouseButton.Right-1;
