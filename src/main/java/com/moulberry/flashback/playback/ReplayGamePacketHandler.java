@@ -127,6 +127,9 @@ public class ReplayGamePacketHandler implements ClientGamePacketListener {
     }
 
     public void flushPendingEntities() {
+        if (this.pendingEntities.isEmpty()) {
+            return;
+        }
         ServerLevel level = this.level();
         boolean canSpawnLightningBolt = switch (this.replayServer.getEditorState().replayVisuals.overrideWeatherMode) {
             case NONE, THUNDERING -> true;
