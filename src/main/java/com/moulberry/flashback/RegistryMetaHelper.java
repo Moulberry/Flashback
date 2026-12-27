@@ -141,6 +141,7 @@ public class RegistryMetaHelper {
                 } else {
                     mutableComponent.append(Component.literal("...and more elements\n").withStyle(ChatFormatting.YELLOW));
                     usedRows += 1;
+                    break;
                 }
             }
         }
