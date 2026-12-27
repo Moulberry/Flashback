@@ -19,8 +19,6 @@ public class SaveableFramebuffer implements AutoCloseable {
 
     private boolean isDownloading = false;
 
-    public static boolean fixDepthDownload = false;
-
     public SaveableFramebuffer(int width, int height) {
         this.width = width;
         this.height = height;
@@ -46,18 +44,12 @@ public class SaveableFramebuffer implements AutoCloseable {
 
         CommandEncoder commandEncoder = RenderSystem.getDevice().createCommandEncoder();
 
-        try {
-            // todo after 26.4 this can be removed (on 26.3 as well)
-            fixDepthDownload = true;
-            commandEncoder.copyTextureToBuffer(gpuTexture, this.pbo, 0, 0);
-            RenderSystem.queueFencedTask(() -> {
-                try (GpuBufferSlice.MappedView mappedView = this.pbo.map(true, false)) {
-                    this.downloaded = new ImageFrame(MemoryUtil.memAddress(mappedView.data()), width, height, format);
-                }
-            });
-        } finally {
-            fixDepthDownload = false;
-        }
+        commandEncoder.copyTextureToBuffer(gpuTexture, this.pbo, 0, 0);
+        RenderSystem.queueFencedTask(() -> {
+            try (GpuBufferSlice.MappedView mappedView = this.pbo.map(true, false)) {
+                this.downloaded = new ImageFrame(MemoryUtil.memAddress(mappedView.data()), width, height, format);
+            }
+        });
     }
 
     public boolean canFinishDownload() {
