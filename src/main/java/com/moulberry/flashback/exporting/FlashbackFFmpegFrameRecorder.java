@@ -130,6 +130,7 @@ public class FlashbackFFmpegFrameRecorder {
     private int pixelFormat, videoCodec, videoBitrate, gopSize = -1, videoProfile = -1;
     private double frameRate, videoQuality = -1;
     private int sampleFormat, audioCodec, audioBitrate, sampleRate;
+    private int swscaleColourSpace = 0;
     private double audioQuality = -1;
     private Charset charset = Charset.defaultCharset();
     private Map<String, String> options = new HashMap<>();
@@ -335,6 +336,10 @@ public class FlashbackFFmpegFrameRecorder {
         this.sampleRate = sampleRate;
     }
 
+    public void setSwscaleColourSpace(int swscaleColourSpace) {
+        this.swscaleColourSpace = swscaleColourSpace;
+    }
+
     public void start() throws FlashbackFFmpegFrameRecorder.Exception {
         synchronized (org.bytedeco.ffmpeg.global.avcodec.class) {
             startUnsafe();
@@ -489,6 +494,20 @@ public class FlashbackFFmpegFrameRecorder {
 
                 if (trellis >= 0) {
                     video_c.trellis(trellis);
+                }
+
+                if (this.swscaleColourSpace == SWS_CS_ITU709) {
+                    video_c.colorspace(AVCOL_SPC_BT709);
+                    video_c.color_primaries(AVCOL_PRI_BT709);
+                    video_c.color_trc(AVCOL_TRC_BT709); // AVCOL_TRC_IEC61966_2_1 would be more accurate, but BT709 is close enough and more widely supported
+                    video_c.color_range(AVCOL_RANGE_MPEG);
+                } else if (this.swscaleColourSpace == SWS_CS_ITU601) {
+                    video_c.colorspace(AVCOL_SPC_SMPTE170M);
+                    video_c.color_primaries(AVCOL_PRI_BT709); // We use BT709 because the primaries are still sRGB
+                    video_c.color_trc(AVCOL_TRC_BT709); // AVCOL_TRC_IEC61966_2_1 would be more accurate, but BT709 is close enough and more widely supported
+                    video_c.color_range(AVCOL_RANGE_MPEG);
+                } else if (this.swscaleColourSpace != 0) {
+                    System.err.println("Unrecognized colour space value: " + this.swscaleColourSpace);
                 }
             }
 

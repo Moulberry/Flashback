@@ -3,6 +3,7 @@ package com.moulberry.flashback.exporting;
 import com.moulberry.flashback.Flashback;
 import com.moulberry.flashback.SneakyThrow;
 import com.moulberry.flashback.combo_options.AudioCodec;
+import com.moulberry.flashback.combo_options.VideoCodec;
 import org.bytedeco.ffmpeg.avutil.AVFrame;
 import org.bytedeco.ffmpeg.avutil.AVPixFmtDescriptor;
 import org.bytedeco.ffmpeg.global.avcodec;
@@ -168,6 +169,16 @@ public class AsyncFFmpegVideoWriter implements AutoCloseable, VideoWriter {
                 recorder.setAudioBitrate(256000);
             }
 
+            int swscaleColourSpace = 0;
+            if (PixelFormatHelper.isYuvFormat(dstPixelFormat)) {
+                if (settings.codec() == VideoCodec.WEBP) {
+                    swscaleColourSpace = swscale.SWS_CS_ITU601;
+                } else {
+                    swscaleColourSpace = swscale.SWS_CS_ITU709;
+                }
+                recorder.setSwscaleColourSpace(swscaleColourSpace);
+            }
+
             recorder.start();
 
             this.encodeQueue = new ArrayBlockingQueue<>(needsRescale ? 24 : 32);
@@ -175,7 +186,7 @@ public class AsyncFFmpegVideoWriter implements AutoCloseable, VideoWriter {
             this.reusePictureData = needsRescale ? new ArrayBlockingQueue<>(32) : null;
 
             if (needsRescale) {
-                this.rescaleThread = createRescaleThread(width, height, dstPixelFormat);
+                this.rescaleThread = createRescaleThread(width, height, dstPixelFormat, swscaleColourSpace);
                 this.rescaleThread.start();
             }
             this.encodeThread = createEncodeThread(recorder);
@@ -240,7 +251,7 @@ public class AsyncFFmpegVideoWriter implements AutoCloseable, VideoWriter {
         return encodeThread;
     }
 
-    private Thread createRescaleThread(int dstWidth, int dstHeight, int dstPixelFormat) {
+    private Thread createRescaleThread(int dstWidth, int dstHeight, int dstPixelFormat, int swscaleColourSpace) {
         int dstSize = av_image_get_buffer_size(dstPixelFormat, dstWidth, dstHeight, 1);
 
         AVFrame picture = avutil.av_frame_alloc();
@@ -257,8 +268,6 @@ public class AsyncFFmpegVideoWriter implements AutoCloseable, VideoWriter {
         PointerPointer<AVFrame> picture_ptr = new PointerPointer<>(picture);
 
         Flashback.LOGGER.info("Rescaling to pixel format: {}", PixelFormatHelper.pixelFormatToString(dstPixelFormat));
-
-        boolean useItu709Colorspace = PixelFormatHelper.isYuvFormat(dstPixelFormat);
 
         Thread scaleThread = new Thread(() -> {
             SwsContext img_convert_ctx = null;
@@ -285,8 +294,8 @@ public class AsyncFFmpegVideoWriter implements AutoCloseable, VideoWriter {
                             throw new RuntimeException("sws_getCachedContext() error: Cannot initialize the conversion context.");
                         }
 
-                        if (useItu709Colorspace) {
-                            IntPointer coefficients = swscale.sws_getCoefficients(swscale.SWS_CS_ITU709);
+                        if (swscaleColourSpace != 0) {
+                            IntPointer coefficients = swscale.sws_getCoefficients(swscaleColourSpace);
                             swscale.sws_setColorspaceDetails(img_convert_ctx, coefficients, 1, coefficients, 0, 0, 1 << 16, 1 << 16);
                         }
 
