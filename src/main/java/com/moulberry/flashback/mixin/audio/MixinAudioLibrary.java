@@ -47,7 +47,11 @@ public class MixinAudioLibrary {
     public long init_createContext(long deviceHandle, IntBuffer attrList, Operation<Long> original) {
         if (this.usingLoopbackDevice) {
             try (MemoryStack memoryStack = MemoryStack.stackPush()) {
-                int channels = Flashback.EXPORT_JOB.getSettings().stereoAudio() ? SOFTLoopback.ALC_STEREO_SOFT : SOFTLoopback.ALC_MONO_SOFT;
+                int channelCount = Flashback.EXPORT_JOB.getSettings().audioChannels();
+                if (channelCount != 2 && channelCount != 1) {
+                    throw new RuntimeException("Unsupported channel count: " + channelCount);
+                }
+                int channels = channelCount == 2 ? SOFTLoopback.ALC_STEREO_SOFT : SOFTLoopback.ALC_MONO_SOFT;
                 IntBuffer intBuffer = memoryStack.callocInt(7)
                                                  .put(SOFTLoopback.ALC_FORMAT_TYPE_SOFT).put(SOFTLoopback.ALC_FLOAT_SOFT)
                                                  .put(SOFTLoopback.ALC_FORMAT_CHANNELS_SOFT).put(channels)

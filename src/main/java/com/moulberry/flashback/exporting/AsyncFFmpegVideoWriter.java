@@ -125,11 +125,7 @@ public class AsyncFFmpegVideoWriter implements AutoCloseable, VideoWriter {
 
             int audioChannels = 0;
             if (settings.recordAudio()) {
-                if (settings.audioCodec() == AudioCodec.VORBIS || settings.stereoAudio()) {
-                    audioChannels = 2;
-                } else {
-                    audioChannels = 1;
-                }
+                audioChannels = settings.audioChannels();
             }
 
             final FlashbackFFmpegFrameRecorder recorder = new FlashbackFFmpegFrameRecorder(this.filename, width, height, audioChannels);

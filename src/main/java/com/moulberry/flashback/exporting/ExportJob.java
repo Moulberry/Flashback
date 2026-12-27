@@ -507,7 +507,7 @@ public class ExportJob {
                         int renderSamples = (int) audioSamples;
                         audioSamples -= renderSamples;
 
-                        int channels = this.settings.stereoAudio() ? 2 : 1;
+                        int channels = this.settings.audioChannels();
 
                         audioBuffer = ByteBuffer.allocateDirect(renderSamples * 4 * channels).order(ByteOrder.nativeOrder()).asFloatBuffer();
                         SOFTLoopback.alcRenderSamplesSOFT(device, audioBuffer, renderSamples);
@@ -544,7 +544,7 @@ public class ExportJob {
                     int renderSamples = (int) audioSamples;
                     audioSamples -= renderSamples;
 
-                    int channels = this.settings.stereoAudio() ? 2 : 1;
+                    int channels = this.settings.audioChannels();
 
                     audioBuffer = ByteBuffer.allocateDirect(renderSamples * 4 * channels).order(ByteOrder.nativeOrder()).asFloatBuffer();
                     SOFTLoopback.alcRenderSamplesSOFT(device, audioBuffer, renderSamples);

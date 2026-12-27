@@ -25,6 +25,10 @@ public record ExportSettings(@Nullable String name, EditorState editorState,
                              Path output, @Nullable String pngSequenceFormat) {
 
 
+    public int audioChannels() {
+        return this.audioCodec == AudioCodec.VORBIS || this.stereoAudio ? 2 : 1;
+    }
+
     public boolean recordAudio() {
         return this.audioCodec != null;
     }
