@@ -64,8 +64,8 @@ public class MixinProjection implements ProjectionExt {
                 this.width/2f,
                 this.orthoInvertY ? this.height/2f : -this.height/2f,
                 this.orthoInvertY ? -this.height/2f : this.height/2f,
-                this.zNear,
                 this.zFar,
+                this.zNear,
                 RenderSystem.getDevice().getDeviceInfo().isZZeroToOne()
             )));
         }
