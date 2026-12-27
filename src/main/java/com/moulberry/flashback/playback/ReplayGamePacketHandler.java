@@ -141,7 +141,7 @@ public class ReplayGamePacketHandler implements ClientGamePacketListener {
             if (existingEntity != null) {
                 if (existingEntity instanceof ServerPlayer existingPlayer) {
                     existingPlayer.discard();
-                } else if (existingEntity.getType().equals(pendingEntity.getType())) {
+                } else if (existingEntity.getType().equals(pendingEntity.getType()) && existingEntity.getUUID().equals(pendingEntity.getUUID())) {
                     try {
                         existingEntity.restoreFrom(pendingEntity);
                         existingEntity.setPos(pendingEntity.getX(), pendingEntity.getY(), pendingEntity.getZ());
