@@ -343,10 +343,14 @@ public class Flashback implements ModInitializer, ClientModInitializer {
 
         ClientPlayNetworking.registerGlobalReceiver(FlashbackClearEntities.TYPE, (payload, context) -> {
             if (Flashback.isInReplay()) {
+                List<Entity> entities = new ArrayList<>();
                 for (Entity entity : Minecraft.getInstance().level.entitiesForRendering()) {
-                    if (entity != null && !(entity instanceof Player)) {
-                        entity.discard();
+                    if (!(entity instanceof Player)) {
+                        entities.add(entity);
                     }
+                }
+                for (Entity entity : entities) {
+                    entity.discard();
                 }
             }
         });
