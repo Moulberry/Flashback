@@ -30,8 +30,8 @@ public class Keybinds {
 
     public static final Keybind ADD_CAMERA = new Keybind("add_camera", 0, false, false, false, false);
 
-    public static final Keybind TIMELINE_ZOOM_SCROLL = new Keybind("timeline_zoom_scroll", Keybind.FAKE_SCROLL_KEY, false, false, false, false).withForceScrollKey();
-    public static final Keybind TIMELINE_MOVE_SCROLL = new Keybind("timeline_move_scroll", Keybind.FAKE_SCROLL_KEY, false, true, false, false).withForceScrollKey();
+    public static final Keybind TIMELINE_ZOOM_SCROLL = new Keybind("timeline_zoom_scroll2", Keybind.FAKE_SCROLL_KEY, false, false, false, false).withForceScrollKey();
+    public static final Keybind TIMELINE_MOVE_SCROLL = new Keybind("timeline_move_scroll2", Keybind.FAKE_SCROLL_KEY, false, true, false, false).withForceScrollKey();
 
     public static final Keybind ROLL_CW = new Keybind("roll_cw", 0, false, false, false, false);
     public static final Keybind ROLL_CCW = new Keybind("roll_ccw", 0, false, false, false, false);
