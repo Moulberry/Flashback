@@ -1613,7 +1613,11 @@ public class ReplayGamePacketHandler implements ClientGamePacketListener {
     public void handleUpdateTags(ClientboundUpdateTagsPacket clientboundUpdateTagsPacket) {
         List<Registry.PendingTags<?>> list = new ArrayList<>(clientboundUpdateTagsPacket.tags().size());
         clientboundUpdateTagsPacket.tags().forEach((resourceKey, networkPayload) -> {
-            var registry = this.replayServer.registryAccess().lookupOrThrow(resourceKey);
+            var registryOpt = this.replayServer.registryAccess().lookup(resourceKey);
+            if (registryOpt.isEmpty()) {
+                return;
+            }
+            var registry = registryOpt.get();
             list.add(registry.prepareTagReload(networkPayload.resolve(registry)));
         });
         list.forEach(Registry.PendingTags::apply);
