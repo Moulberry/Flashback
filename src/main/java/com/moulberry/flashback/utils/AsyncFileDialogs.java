@@ -65,16 +65,20 @@ public class AsyncFileDialogs {
 
             if (filelist == MemoryUtil.NULL) {
                 Flashback.LOGGER.error("Error occurred during save file dialog: {}", SDLError.SDL_GetError());
-                future.complete(null);
+                future.completeAsync(() -> null, Minecraft.getInstance());
                 return;
             }
 
             long filePtr = MemoryUtil.memGetAddress(filelist);
             String result = MemoryUtil.memUTF8Safe(filePtr);
-            if (result != null && autoExtension != null && result.indexOf('.') < 0) {
-                result = result + "." + autoExtension;
+            if (result != null && autoExtension != null) {
+                int lastComponentStart = Math.max(result.lastIndexOf('/'), result.lastIndexOf('\\'));
+                if (result.indexOf('.', lastComponentStart+1) < 0) {
+                    result = result + "." + autoExtension;
+                }
             }
-            future.complete(result);
+            String resultF = result;
+            future.completeAsync(() -> resultF, Minecraft.getInstance());
         }, 0, window, fileFilter.buffer(), defaultLocation);
 
         return future;
@@ -98,12 +102,13 @@ public class AsyncFileDialogs {
 
             if (filelist == MemoryUtil.NULL) {
                 Flashback.LOGGER.error("Error occurred during open file dialog: {}", SDLError.SDL_GetError());
-                future.complete(null);
+                future.completeAsync(() -> null, Minecraft.getInstance());
                 return;
             }
 
             long filePtr = MemoryUtil.memGetAddress(filelist);
-            future.complete(MemoryUtil.memUTF8Safe(filePtr));
+            String result = MemoryUtil.memUTF8Safe(filePtr);
+            future.completeAsync(() -> result, Minecraft.getInstance());
         }, 0, window, fileFilter.buffer(), filter(defaultPath), false);
 
         return future;
@@ -124,12 +129,13 @@ public class AsyncFileDialogs {
 
             if (filelist == MemoryUtil.NULL) {
                 Flashback.LOGGER.error("Error occurred during open folder dialog: {}", SDLError.SDL_GetError());
-                future.complete(null);
+                future.completeAsync(() -> null, Minecraft.getInstance());
                 return;
             }
 
             long filePtr = MemoryUtil.memGetAddress(filelist);
-            future.complete(MemoryUtil.memUTF8Safe(filePtr));
+            String result = MemoryUtil.memUTF8Safe(filePtr);
+            future.completeAsync(() -> result, Minecraft.getInstance());
         }, 0, window, filter(defaultPath), false);
 
         return future;
