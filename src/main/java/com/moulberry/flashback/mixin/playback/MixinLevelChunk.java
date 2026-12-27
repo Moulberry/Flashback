@@ -6,6 +6,7 @@ import com.moulberry.flashback.playback.ReplayServer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.SectionPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ChunkPos;
@@ -67,7 +68,7 @@ public abstract class MixinLevelChunk extends ChunkAccess implements LevelChunkE
     @Inject(method = "setBlockState", at = @At("RETURN"))
     public void setBlockState(BlockPos blockPos, BlockState blockState, int i, CallbackInfoReturnable<BlockState> cir) {
         ReplayServer replayServer = Flashback.getReplayServer();
-        if (replayServer == null) {
+        if (replayServer == null || !(this.level instanceof ServerLevel) || replayServer.getLevel(this.level.dimension()) != this.level) {
             return;
         }
 
