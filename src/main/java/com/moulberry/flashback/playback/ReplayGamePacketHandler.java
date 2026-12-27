@@ -767,7 +767,7 @@ public class ReplayGamePacketHandler implements ClientGamePacketListener {
         if (recreatePlayer) {
             ClientboundAddEntityPacket addEntityPacket = (ClientboundAddEntityPacket) PacketHelper.createAddEntity(localPlayer);
             addEntityPacket.id = clientboundLoginPacket.playerId();
-            this.spawnPlayer(addEntityPacket, localPlayer.getGameProfile(), localPlayer.gameMode.getGameModeForPlayer());
+            this.spawnPlayer(addEntityPacket, localPlayer.getGameProfile(), clientboundLoginPacket.commonPlayerSpawnInfo().gameType());
         }
     }
 
@@ -1049,7 +1049,7 @@ public class ReplayGamePacketHandler implements ClientGamePacketListener {
                 oldServerPlayer.getX(), oldServerPlayer.getY(), oldServerPlayer.getZ(), oldServerPlayer.getXRot(), oldServerPlayer.getYRot(), EntityTypes.PLAYER,
                 0, Vec3.ZERO, oldServerPlayer.getYHeadRot());
 
-            ServerPlayer newServerPlayer = this.spawnPlayer(addEntityPacket, oldServerPlayer.getGameProfile(), oldServerPlayer.gameMode.getGameModeForPlayer());
+            ServerPlayer newServerPlayer = this.spawnPlayer(addEntityPacket, oldServerPlayer.getGameProfile(), clientboundRespawnPacket.commonPlayerSpawnInfo().gameType());
             if (newServerPlayer == null) {
                 return;
             }

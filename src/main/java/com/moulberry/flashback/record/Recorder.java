@@ -559,6 +559,7 @@ public class Recorder {
 
             if (i >= this.lastPlayerEntityMeta.size()) {
                 this.lastPlayerEntityMeta.add(i, value);
+                changedData.add(dataItem.value());
             } else {
                 Object old = this.lastPlayerEntityMeta.get(i);
                 if (!Objects.equals(old, value)) {
@@ -1131,11 +1132,6 @@ public class Recorder {
 
         writeChunkDataSnapshot(chunksList, clientChunkCache, level, localPlayer, gamePackets);
 
-        if (Flashback.getConfig().recording.recordFirstPerson) {
-            this.localPovState = null;
-            this.writePovChanges(localPlayer);
-        }
-
         // Entity data
         for (Entity entity : level.entitiesForRendering()) {
             if (PacketHelper.shouldIgnoreEntity(entity)) {
@@ -1181,6 +1177,8 @@ public class Recorder {
             }
         }
 
+        this.setInitialLocalPlayerDataForSnapshot(localPlayer);
+
         // Map data
         for (Map.Entry<MapId, MapItemSavedData> entry : level.mapData.entrySet()) {
             MapItemSavedData data = entry.getValue();
@@ -1215,6 +1213,26 @@ public class Recorder {
         if (asActualSnapshot) {
             this.asyncReplaySaver.submit(ReplayWriter::endSnapshot);
         }
+    }
+
+    private void setInitialLocalPlayerDataForSnapshot(LocalPlayer localPlayer) {
+        this.lastPlayerEntityMeta.clear();
+        for (SynchedEntityData.DataItem<?> dataItem : localPlayer.getEntityData().itemsById) {
+            Object value = dataItem.value().value();
+            this.lastPlayerEntityMeta.add(value);
+        }
+        this.lastPlayerEquipment.clear();
+        for (EquipmentSlot equipmentSlot : EquipmentSlot.values()) {
+            ItemStack itemStack = localPlayer.getItemBySlot(equipmentSlot);
+            this.lastPlayerEquipment.put(equipmentSlot, itemStack.copy());
+        }
+        this.lastDestroyPos = null;
+        this.lastDestroyProgress = -1;
+        this.localPovState = null;
+        if (Flashback.getConfig().recording.recordFirstPerson) {
+            this.writePovChanges(localPlayer);
+        }
+        this.lastLocalPlayer = new WeakReference<>(localPlayer);
     }
 
     private void writeChunkDataSnapshot(AtomicReferenceArray<LevelChunk> chunksList, ClientChunkCache clientChunkCache, ClientLevel level, LocalPlayer localPlayer, List<Packet<? super ClientGamePacketListener>> gamePackets) {
