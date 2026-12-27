@@ -149,6 +149,7 @@ public class Recorder {
     private int lastDestroyProgress = -1;
     private boolean wasSwinging = false;
     private int lastSwingTime = -1;
+    private Vec3 lastPlayerMotion = null;
     private PovPlayerState localPovState = null;
 
     private long lastRtcEpochMilli = 0;
@@ -619,7 +620,11 @@ public class Recorder {
         this.lastSwingTime = swingTime;
         this.wasSwinging = currentSwing != null;
 
-        gamePackets.add(new ClientboundSetEntityMotionPacket(player.getId(), player.getDeltaMovement()));
+        Vec3 motion = player.getDeltaMovement();
+        if (!Objects.equals(this.lastPlayerMotion, motion)) {
+            gamePackets.add(new ClientboundSetEntityMotionPacket(player.getId(), motion));
+            this.lastPlayerMotion = motion;
+        }
 
         this.asyncReplaySaver.writeGamePackets(this.gamePacketCodec, gamePackets, this.rawPacketBytes);
     }
@@ -676,6 +681,7 @@ public class Recorder {
         this.lastDestroyPos = null;
         this.lastDestroyProgress = -1;
         this.localPovState = null;
+        this.lastPlayerMotion = null;
     }
 
     private void writeEntityPositions() {
@@ -1232,6 +1238,7 @@ public class Recorder {
         if (Flashback.getConfig().recording.recordFirstPerson) {
             this.writePovChanges(localPlayer);
         }
+        this.lastPlayerMotion = localPlayer.getDeltaMovement();
         this.lastLocalPlayer = new WeakReference<>(localPlayer);
     }
 
