@@ -71,6 +71,7 @@ public class CustomImGuiImplB3D implements CustomImGuiRenderer {
     private final IntSet nearestTextures = new IntOpenHashSet();
 
     private RenderTarget renderTarget = null;
+    private GpuTextureView fontTextureView = null;
     private GpuTexture fontTexture = null;
 
     public void init() {
@@ -143,8 +144,13 @@ public class CustomImGuiImplB3D implements CustomImGuiRenderer {
 
     @Override
     public void updateFontsTexture() {
+        if (this.fontTextureView != null) {
+            this.fontTextureView.close();
+            this.fontTextureView = null;
+        }
         if (this.fontTexture != null) {
             this.fontTexture.close();
+            this.fontTexture = null;
         }
 
         final ImFontAtlas fontAtlas = ReplayUI.getIO().getFonts();
@@ -163,9 +169,9 @@ public class CustomImGuiImplB3D implements CustomImGuiRenderer {
             1
         );
         device.createCommandEncoder().writeToTexture(this.fontTexture, buffer, 0, 0, 0, 0, width.intValue(), height.intValue());
-        GpuTextureView view = device.createTextureView(this.fontTexture);
 
-        fontAtlas.setTexID(this.getTextureId(view));
+        this.fontTextureView = device.createTextureView(this.fontTexture);
+        fontAtlas.setTexID(this.getTextureId(this.fontTextureView));
     }
 
     private void cleanupUnusedTextures() {
