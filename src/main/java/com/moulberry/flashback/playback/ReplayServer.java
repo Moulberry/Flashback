@@ -1204,26 +1204,26 @@ public class ReplayServer extends IntegratedServer {
             this.needsPositionUpdate.clear();
         }
 
-        if (Flashback.EXPORT_JOB == null) {
-            if (this.processedSnapshot) {
-                this.processedSnapshot = false;
+        if (this.processedSnapshot) {
+            this.processedSnapshot = false;
 
-                for (ReplayPlayer replayViewer : this.replayViewers) {
-                    replayViewer.connection.chunkSender.sendNextChunks(replayViewer);
-                    ServerPlayNetworking.send(replayViewer, FlashbackInstantlyLerp.INSTANCE);
-                    ServerPlayNetworking.send(replayViewer, FlashbackClearParticles.INSTANCE);
-                }
-                for (ServerLevel level : this.getAllLevels()) {
-                    for (ServerPlayer player : level.players()) {
-                        if (player instanceof ReplayPlayer) {
-                            // Called twice, first one will update the chunk tracking & second one will update the entity tracking
-                            level.getChunkSource().move(player);
-                            level.getChunkSource().move(player);
-                        }
+            for (ReplayPlayer replayViewer : this.replayViewers) {
+                replayViewer.connection.chunkSender.sendNextChunks(replayViewer);
+                ServerPlayNetworking.send(replayViewer, FlashbackInstantlyLerp.INSTANCE);
+                ServerPlayNetworking.send(replayViewer, FlashbackClearParticles.INSTANCE);
+            }
+            for (ServerLevel level : this.getAllLevels()) {
+                for (ServerPlayer player : level.players()) {
+                    if (player instanceof ReplayPlayer) {
+                        // Called twice, first one will update the chunk tracking & second one will update the entity tracking
+                        level.getChunkSource().move(player);
+                        level.getChunkSource().move(player);
                     }
                 }
             }
+        }
 
+        if (Flashback.EXPORT_JOB == null) {
             if (this.replayPaused) {
                 if (tickChanged) {
                     if (tickRateManager.isFrozen()) {
