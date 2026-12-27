@@ -542,6 +542,7 @@ public class Flashback implements ModInitializer, ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(minecraft -> {
             updateIsInReplay();
 
+            boolean fakeScreenOpen = false;
             if (Flashback.isInReplay()) {
                 AccurateEntityPositionHandler.tick();
 
@@ -559,12 +560,12 @@ public class Flashback implements ModInitializer, ClientModInitializer {
                     // Update screen spectate state
                     if (camera instanceof Player cameraPlayer) {
                         applyPovStateScreen(fakeScreenHudElement, cameraPlayer, true);
-                    } else {
-                        fakeScreenHudElement.close();
+                        fakeScreenOpen = true;
                     }
-                } else {
-                    fakeScreenHudElement.close();
                 }
+            }
+            if (!fakeScreenOpen) {
+                fakeScreenHudElement.close();
             }
 
             Flashback.getConfig().tickDelayedSave();
