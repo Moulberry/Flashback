@@ -106,6 +106,7 @@ public class FlashbackAudioManager {
             instance.channelHandle = handleFuture.join();
             if (instance.channelHandle == null) {
                 ReplayUI.setInfoOverlay("Unable to play audio: out of channels");
+                instances.remove(instance);
                 return;
             }
             instance.channelHandle.execute(channel -> {
