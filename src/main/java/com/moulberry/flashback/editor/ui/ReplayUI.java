@@ -161,7 +161,7 @@ public class ReplayUI {
         imGuiIO.setConfigMacOSXBehaviors(InputQuirks.REPLACE_CTRL_KEY_WITH_CMD_KEY);
 
         imguiWindower.init(Minecraft.getInstance().getWindow().handle());
-        imguiRenderer.init();
+        imguiRenderer.init(imGuiIO);
 
         contentScale = imguiWindower.getContentScale();
         initFonts(languageCode);

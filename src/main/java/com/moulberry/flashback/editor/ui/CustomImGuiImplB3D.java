@@ -23,8 +23,10 @@ import com.mojang.renderpearl.api.textures.GpuTextureView;
 import com.moulberry.flashback.utils.FramebufferUtils;
 import imgui.moulberry90.ImDrawData;
 import imgui.moulberry90.ImFontAtlas;
+import imgui.moulberry90.ImGuiIO;
 import imgui.moulberry90.ImVec2;
 import imgui.moulberry90.ImVec4;
+import imgui.moulberry90.flag.ImGuiBackendFlags;
 import imgui.moulberry90.type.ImInt;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntList;
@@ -74,8 +76,11 @@ public class CustomImGuiImplB3D implements CustomImGuiRenderer {
     private GpuTextureView fontTextureView = null;
     private GpuTexture fontTexture = null;
 
-    public void init() {
+    public void init(ImGuiIO io) {
         GpuDevice device = RenderSystem.getDevice();
+
+        io.removeBackendFlags(ImGuiBackendFlags.RendererHasViewports);
+        io.addBackendFlags(ImGuiBackendFlags.RendererHasVtxOffset);
 
         this.uniforms = device.createBuffer(() -> "Flashback ImGui Uniforms", GpuBuffer.USAGE_COPY_DST | GpuBuffer.USAGE_UNIFORM, 16 * 4);
         this.uniformsHost = ByteBuffer.allocateDirect(16 * 4).order(ByteOrder.nativeOrder());
