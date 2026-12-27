@@ -221,6 +221,10 @@ public class StartExportWindow {
                         config.internalExport.stereoAudio = !config.internalExport.stereoAudio;
                     }
 
+                    if (config.internalExport.audioCodec == null || !Arrays.asList(supportedAudioCodecs).contains(config.internalExport.audioCodec)) {
+                        config.internalExport.audioCodec = supportedAudioCodecs[0];
+                    }
+
                     AudioCodec newAudioCodec = ImGuiHelper.enumCombo(I18n.get("flashback.audio_codec"), config.internalExport.audioCodec, supportedAudioCodecs);
                     if (newAudioCodec != config.internalExport.audioCodec) {
                         config.internalExport.audioCodec = newAudioCodec;
