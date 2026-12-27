@@ -1,5 +1,7 @@
 package com.moulberry.flashback.combo_options;
 
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.moulberry.flashback.Flashback;
 import com.moulberry.flashback.exporting.PixelFormatHelper;
 import org.bytedeco.ffmpeg.avcodec.AVCodec;
 import org.bytedeco.ffmpeg.avcodec.AVCodecContext;
@@ -69,7 +71,12 @@ public enum VideoCodec implements ComboOption {
     }
 
     public String[] getEncoders() {
+        if (!RenderSystem.isOnRenderThread()) {
+            throw new RuntimeException("VideoCodec#getEncoders must be called on the render thread");
+        }
         if (this.encoders == null) {
+            Flashback.LOGGER.info("Calculating available encoders...");
+
             List<String> encodersHardware = new ArrayList<>();
             List<String> encodersHybrid = new ArrayList<>();
             List<String> encodersSoftware = new ArrayList<>();
@@ -88,12 +95,18 @@ public enum VideoCodec implements ComboOption {
                             if (avcodec.av_codec_is_encoder(codec) == 0) {
                                 continue;
                             }
+
+                            String name = codec.name().getString();
+                            if (name.endsWith("_mf")) {
+                                // Skip Windows Media Foundation encoders
+                                continue;
+                            }
+
                             if (!doesEncoderWork(codec)) {
                                 continue;
                             }
 
                             int capabilities = codec.capabilities();
-                            String name = codec.name().getString();
 
                             this.supportsTransparency = false;
                             for (int i = 0;; i++) {
@@ -109,12 +122,12 @@ public enum VideoCodec implements ComboOption {
                                 }
                             }
 
-                            if ((capabilities & avcodec.AV_CODEC_CAP_HARDWARE) != 0) {
+                            if ((capabilities & avcodec.AV_CODEC_CAP_EXPERIMENTAL) != 0 || name.equals("libaom-av1")) {
+                                encodersAvoid.add(name);
+                            } else if ((capabilities & avcodec.AV_CODEC_CAP_HARDWARE) != 0) {
                                 encodersHardware.add(name);
                             } else if ((capabilities & avcodec.AV_CODEC_CAP_HYBRID) != 0 || codecHasHwConfig(codec)) {
                                 encodersHybrid.add(name);
-                            } else if ((capabilities & avcodec.AV_CODEC_CAP_EXPERIMENTAL) != 0 || name.equals("libaom-av1")) {
-                                encodersAvoid.add(name);
                             } else {
                                 encodersSoftware.add(name);
                             }
@@ -134,6 +147,7 @@ public enum VideoCodec implements ComboOption {
             encoders.addAll(encodersAvoid);
 
             this.encoders = encoders.toArray(new String[0]);
+            Flashback.LOGGER.info("Finished calculating available encoders");
         }
 
         return this.encoders;

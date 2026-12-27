@@ -37,7 +37,8 @@
 	],
     "breaks": {
         "iris": "<1.10.9",
-        "voicechat_api": "<2.6.24"
+        "voicechat_api": "<2.6.24",
+        "flashbackextras": "<=1.0.0"
     },
 	"depends": {
 		"fabricloader": ">=0.15.10",
