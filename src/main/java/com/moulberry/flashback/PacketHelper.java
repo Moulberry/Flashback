@@ -44,7 +44,6 @@ public class PacketHelper {
         return entity == null || entity.isRemoved() || entity instanceof EnderDragonPart || entity.getType().clientTrackingRange() <= 0;
     }
 
-    // todo after 26.4 make sure we fix older versions that are still passing bytes for yRot/xRot. They must be floats
     public static Packet<ClientGamePacketListener> createTeleportForUnknown(int id, double x, double y, double z, float yRot, float xRot, float yHeadRot, boolean onGround) {
         return new ClientboundEntityPositionSyncPacket(
             id,
