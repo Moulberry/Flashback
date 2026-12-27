@@ -1,12 +1,12 @@
 package com.moulberry.flashback.packet;
 
-import com.google.common.collect.MapMaker;
+import com.google.common.cache.CacheBuilder;
+import com.google.common.cache.CacheLoader;
+import com.google.common.cache.LoadingCache;
 import com.moulberry.flashback.Flashback;
-import com.moulberry.flashback.action.PositionAndAngle;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.SkipPacketDecoderException;
 import net.minecraft.network.codec.StreamCodec;
@@ -15,9 +15,9 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.GameProtocols;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 public record FlashbackClientPovChanges(UUID playerUuid, List<Packet<? super ClientGamePacketListener>> packets) implements CustomPacketPayload {
@@ -30,17 +30,16 @@ public record FlashbackClientPovChanges(UUID playerUuid, List<Packet<? super Cli
         return TYPE;
     }
 
-    private static final Map<RegistryAccess, StreamCodec<ByteBuf, Packet<? super ClientGamePacketListener>>> packetCodecMap = new MapMaker().weakKeys().makeMap();
-
-    private static StreamCodec<ByteBuf, Packet<? super ClientGamePacketListener>> getPacketCodecForRegistryAccess(RegistryAccess registryAccess) {
-        var packetCodec = packetCodecMap.get(registryAccess);
-        if (packetCodec != null) {
-            return packetCodec;
-        }
-        packetCodec = GameProtocols.CLIENTBOUND_TEMPLATE.bind(RegistryFriendlyByteBuf.decorator(registryAccess)).codec();
-        packetCodecMap.put(registryAccess, packetCodec);
-        return packetCodec;
-    }
+    private static final LoadingCache<RegistryAccess, StreamCodec<ByteBuf, Packet<? super ClientGamePacketListener>>> packetCodecMap =
+        CacheBuilder.newBuilder()
+            .weakKeys()
+            .expireAfterAccess(Duration.ofMinutes(1))
+            .build(new CacheLoader<>() {
+                @Override
+                public StreamCodec<ByteBuf, Packet<? super ClientGamePacketListener>> load(RegistryAccess access) {
+                    return GameProtocols.CLIENTBOUND_TEMPLATE.bind(RegistryFriendlyByteBuf.decorator(access)).codec();
+                }
+            });
 
     public static class FlashbackClientPovChangesStreamCodec implements StreamCodec<RegistryFriendlyByteBuf, FlashbackClientPovChanges> {
         @Override
@@ -48,7 +47,7 @@ public record FlashbackClientPovChanges(UUID playerUuid, List<Packet<? super Cli
             if (!(friendlyByteBuf.registries() instanceof RegistryAccess registryAccess)) {
                 throw new RuntimeException("Expected friendlyByteBuf to have RegistryAccess");
             }
-            var gamePacketCodec = getPacketCodecForRegistryAccess(registryAccess);
+            var gamePacketCodec = packetCodecMap.getUnchecked(registryAccess);
 
             UUID playerUuid = friendlyByteBuf.readUUID();
             int packetCount = friendlyByteBuf.readVarInt();
@@ -71,7 +70,7 @@ public record FlashbackClientPovChanges(UUID playerUuid, List<Packet<? super Cli
             if (!(friendlyByteBuf.registries() instanceof RegistryAccess registryAccess)) {
                 throw new RuntimeException("Expected friendlyByteBuf to have RegistryAccess");
             }
-            var gamePacketCodec = getPacketCodecForRegistryAccess(registryAccess);
+            var gamePacketCodec = packetCodecMap.getUnchecked(registryAccess);
 
             friendlyByteBuf.writeUUID(povChanges.playerUuid);
             friendlyByteBuf.writeVarInt(povChanges.packets.size());
