@@ -197,7 +197,7 @@ public class ReplaySelectionList extends ObjectSelectionList<ReplaySelectionEntr
                             ReplaySummary summary = new ReplaySummary(path, metadata, this.currentNamespacesForRegistries, fileName, lastModified, filesize, iconBytes);
                             return new PendingSelectionEntry.Replay(summary);
                         }
-                    } catch (IOException e) {
+                    } catch (Exception e) {
                         Flashback.LOGGER.error("Failed to load replay", e);
                     }
                     return null;
