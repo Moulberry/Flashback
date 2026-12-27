@@ -83,10 +83,12 @@ public class AsyncFFmpegVideoWriter implements AutoCloseable, VideoWriter {
             double scaleDownFactor = 1.0;
 
             int minimumSize = EncoderQuirks.minimumFrameSize(settings.encoder());
+            if (minimumSize % 2 != 0) minimumSize++;
             scaleUpFactor = Math.max(scaleUpFactor, (double) minimumSize / width);
             scaleUpFactor = Math.max(scaleUpFactor, (double) minimumSize / height);
 
             int maximumSize = EncoderQuirks.maximumFrameSize(settings.encoder());
+            if (maximumSize % 2 != 0) maximumSize--;
             scaleDownFactor = Math.min(scaleDownFactor, (double) maximumSize / width);
             scaleDownFactor = Math.min(scaleDownFactor, (double) maximumSize / height);
 
@@ -102,7 +104,12 @@ public class AsyncFFmpegVideoWriter implements AutoCloseable, VideoWriter {
             } else if (scaleDownFactor != 1.0) {
                 width = (int) Math.floor(scaleDownFactor * width);
                 height = (int) Math.floor(scaleDownFactor * height);
+                if (width % 2 != 0) width--;
+                if (height % 2 != 0) height--;
             }
+
+            if (width % 2 != 0) width++;
+            if (height % 2 != 0) height++;
 
             boolean needsRescale = srcPixelFormat != dstPixelFormat || width != settings.resolutionX() || height != settings.resolutionY();
 
