@@ -31,9 +31,10 @@ public record SavedTrack(KeyframeType<?> type, int track, boolean copiedFromDisa
         }
 
         // Try to find first eligible enabled track
-        for (KeyframeTrack keyframeTrack : editorScene.keyframeTracks) {
+        for (int i = 0; i < editorScene.keyframeTracks.size(); i++) {
+            KeyframeTrack keyframeTrack = editorScene.keyframeTracks.get(i);
             if (keyframeTrack.enabled && keyframeTrack.keyframeType == this.type) {
-                return this.applyTo(editorScene, keyframeTrack, this.track, cursorTicks, totalTicks, offsets);
+                return this.applyTo(editorScene, keyframeTrack, i, cursorTicks, totalTicks, offsets);
             }
         }
 
