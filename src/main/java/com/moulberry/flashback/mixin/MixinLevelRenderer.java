@@ -113,33 +113,31 @@ public abstract class MixinLevelRenderer {
     public void mainPass_executeOit(CallbackInfo ci) {
         if (Flashback.isExporting() && Flashback.EXPORT_JOB.getSettings().transparent()) {
             RenderTarget main = Minecraft.getInstance().gameRenderer.mainRenderTarget();
+            var colorTexture = main.getColorTexture();
+            var colorTextureView = main.getColorTextureView();
 
+            if (colorTexture == null || colorTextureView == null) {
+                return;
+            }
+
+            int flags = GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_TEXTURE_BINDING;
             if (this.roundAlphaBuffer == null) {
-                this.roundAlphaBuffer = RenderSystem.getDevice().createTexture(() -> "flashback round alpha buffer", GpuTexture.USAGE_RENDER_ATTACHMENT, GpuFormat.RGBA8_UNORM, main.width, main.height, 1, 1);
+                this.roundAlphaBuffer = RenderSystem.getDevice().createTexture(() -> "flashback round alpha buffer", flags, GpuFormat.RGBA8_UNORM, main.width, main.height, 1, 1);
                 this.roundAlphaBufferView = RenderSystem.getDevice().createTextureView(this.roundAlphaBuffer);
             } else if (this.roundAlphaBuffer.getWidth(0) != main.width || this.roundAlphaBuffer.getHeight(0) != main.height) {
                 this.roundAlphaBuffer.close();
                 this.roundAlphaBufferView.close();
-                this.roundAlphaBuffer = RenderSystem.getDevice().createTexture(() -> "flashback round alpha buffer", GpuTexture.USAGE_RENDER_ATTACHMENT, GpuFormat.RGBA8_UNORM, main.width, main.height, 1, 1);
+                this.roundAlphaBuffer = RenderSystem.getDevice().createTexture(() -> "flashback round alpha buffer", flags, GpuFormat.RGBA8_UNORM, main.width, main.height, 1, 1);
                 this.roundAlphaBufferView = RenderSystem.getDevice().createTextureView(this.roundAlphaBuffer);
             }
 
-            try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
-                () -> "flashback round alpha render pass 1",
-                RenderPassLayouts.COLOR_ONLY,
-                this.roundAlphaBufferView,
-                Optional.empty())
-            ) {
-                renderPass.setPipeline(RenderSystem.getCompiledPipeline(ShaderManager.BLIT_SCREEN, renderPass.activeSubpass()));
-                RenderSystem.bindDefaultUniforms(renderPass);
-                renderPass.setUniform("InSampler", main.getColorTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
-                renderPass.draw(3, 1, 0, 0);
-            }
+            var encoder = RenderSystem.getDevice().createCommandEncoder();
+            encoder.copyTextureToTexture(colorTexture, this.roundAlphaBuffer, 0, 0, 0, 0, 0, main.width, main.height);
 
-            try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
-                () -> "flashback round alpha render pass 2",
+            try (RenderPass renderPass = encoder.createRenderPass(
+                () -> "flashback round alpha render pass",
                 RenderPassLayouts.COLOR_ONLY,
-                main.getColorTextureView(),
+                colorTextureView,
                 Optional.empty())
             ) {
                 renderPass.setPipeline(RenderSystem.getCompiledPipeline(ShaderManager.BLIT_SCREEN_ROUND_ALPHA, renderPass.activeSubpass()));

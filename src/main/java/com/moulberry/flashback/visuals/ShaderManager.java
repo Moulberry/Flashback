@@ -15,17 +15,6 @@ import java.util.Optional;
 
 public class ShaderManager {
 
-    public static final RenderPipeline BLIT_SCREEN = RenderPipeline.builder()
-        .withLocation(Identifier.fromNamespaceAndPath("flashback", "pipeline/blit_screen"))
-        .withVertexShader("core/screenquad")
-        .withFragmentShader("core/blit_screen")
-        .withBindGroupLayout(BindGroupLayouts.IN_SAMPLER)
-        .withDepthStencilState(Optional.empty())
-        .withColorTargetState(ColorTargetState.DEFAULT)
-        .withCull(false)
-        .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
-        .build();
-
     public static final RenderPipeline BLIT_SCREEN_WITH_UV = RenderPipeline.builder()
         .withLocation(Identifier.fromNamespaceAndPath("flashback", "pipeline/blit_screen_with_uv"))
         .withVertexShader(Identifier.fromNamespaceAndPath("flashback", "core/blit_screen_old"))
