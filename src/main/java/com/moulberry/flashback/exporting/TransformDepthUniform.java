@@ -11,28 +11,23 @@ import java.nio.ByteBuffer;
 
 public class TransformDepthUniform implements AutoCloseable {
 
-    public static final int UBO_SIZE = new Std140SizeCalculator().putInt().putFloat().putFloat().get();
-    private boolean lastZZeroToOne = false;
+    public static final int UBO_SIZE = new Std140SizeCalculator().putFloat().putFloat().get();
     private float lastNear = 0.0f;
     private float lastFar = 0.0f;
     private GpuBuffer buffer = null;
 
     public GpuBuffer getOrUpdate(Matrix4fc projection) {
-        boolean isZZeroToOne;
         float near, far;
 
         if (RenderSystem.getDevice().getDeviceInfo().isZZeroToOne()) {
-            isZZeroToOne = true;
             near = projection.m32() / projection.m22();
             far = projection.m32() / (projection.m22() - projection.m23());
         } else {
-            isZZeroToOne = false;
             near = projection.perspectiveNear();
             far = projection.perspectiveFar();
         }
 
-        if (isZZeroToOne != this.lastZZeroToOne || near != this.lastNear || far != this.lastFar || this.buffer == null) {
-            this.lastZZeroToOne = isZZeroToOne;
+        if (near != this.lastNear || far != this.lastFar || this.buffer == null) {
             this.lastNear = near;
             this.lastFar = far;
 
@@ -42,7 +37,7 @@ public class TransformDepthUniform implements AutoCloseable {
             }
 
             try (MemoryStack stack = MemoryStack.stackPush()) {
-                ByteBuffer data = Std140Builder.onStack(stack, UBO_SIZE).putInt(isZZeroToOne ? 1 : 0).putFloat(near).putFloat(far).get();
+                ByteBuffer data = Std140Builder.onStack(stack, UBO_SIZE).putFloat(near).putFloat(far).get();
                 RenderSystem.getDevice().createCommandEncoder().writeToBuffer(this.buffer.slice(), data);
             }
         }
@@ -55,7 +50,6 @@ public class TransformDepthUniform implements AutoCloseable {
             this.buffer.close();
             this.buffer = null;
         }
-        this.lastZZeroToOne = false;
         this.lastNear = 0.0f;
         this.lastFar = 0.0f;
     }
