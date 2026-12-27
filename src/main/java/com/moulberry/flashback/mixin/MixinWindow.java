@@ -76,7 +76,7 @@ public abstract class MixinWindow implements WindowExt {
             this.overrideFramebufferHeight = -1;
         }
 
-        if (callFramebufferSizeChanged && lastWidth != this.overrideFramebufferWidth && lastHeight != this.overrideFramebufferHeight) {
+        if (callFramebufferSizeChanged && (lastWidth != this.overrideFramebufferWidth || lastHeight != this.overrideFramebufferHeight)) {
             this.eventHandler.framebufferSizeChanged();
         }
     }
