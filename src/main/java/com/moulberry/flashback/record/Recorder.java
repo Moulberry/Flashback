@@ -61,7 +61,6 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.ConnectionProtocol;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -88,7 +87,6 @@ import net.minecraft.world.entity.Leashable;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.flag.FeatureFlags;
-import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
@@ -546,7 +544,7 @@ public class Recorder {
         }
 
         if (Flashback.getConfig().recording.recordFirstPerson) {
-            this.writePovChanges(player);
+            this.localPovState = this.writePovChanges(player, this.localPovState);
         }
 
         List<Packet<? super ClientGamePacketListener>> gamePackets = new ArrayList<>();
@@ -629,7 +627,7 @@ public class Recorder {
         this.asyncReplaySaver.writeGamePackets(this.gamePacketCodec, gamePackets, this.rawPacketBytes);
     }
 
-    private void writePovChanges(LocalPlayer player) {
+    private PovPlayerState writePovChanges(LocalPlayer player, PovPlayerState previousPovState) {
         List<Packet<? super ClientGamePacketListener>> povPackets = new ArrayList<>();
 
         PlayerPovAuxiliaryData aux = ((PlayerPovAuxExt) player).flashback$getPlayerPovAuxiliaryData();
@@ -663,8 +661,7 @@ public class Recorder {
         }
 
         PovPlayerState nextPovState = PovPlayerState.fromPlayer(player);
-        PovPlayerState.addChangesBetween(povPackets, this.localPovState, nextPovState);
-        this.localPovState = nextPovState;
+        PovPlayerState.addChangesBetween(povPackets, previousPovState, nextPovState);
 
         if (!povPackets.isEmpty()) {
             var gamePacketCodec = this.gamePacketCodec;
@@ -673,6 +670,8 @@ public class Recorder {
                 ActionPovChanges.INSTANCE.write(gamePacketCodec, writer, playerUuid, povPackets);
             });
         }
+
+        return nextPovState;
     }
 
     private void resetLastLocalData() {
@@ -1005,6 +1004,12 @@ public class Recorder {
         gamePackets.clear();
         this.writeCreateLocalPlayer();
 
+        if (!asActualSnapshot || this.lastLocalPlayer == null) {
+            this.setLastLocalDataToCurrentAndWritePovChanges(localPlayer);
+        } else if (Flashback.getConfig().recording.recordFirstPerson) {
+            this.writePovChanges(localPlayer, null);
+        }
+
         // Create player info update packet
         var infoUpdatePacket = ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(List.of());
         infoUpdatePacket.entries = new ArrayList<>();
@@ -1183,8 +1188,6 @@ public class Recorder {
             }
         }
 
-        this.setInitialLocalPlayerDataForSnapshot(localPlayer);
-
         // Map data
         for (Map.Entry<MapId, MapItemSavedData> entry : level.mapData.entrySet()) {
             MapItemSavedData data = entry.getValue();
@@ -1221,7 +1224,7 @@ public class Recorder {
         }
     }
 
-    private void setInitialLocalPlayerDataForSnapshot(LocalPlayer localPlayer) {
+    private void setLastLocalDataToCurrentAndWritePovChanges(LocalPlayer localPlayer) {
         this.lastPlayerEntityMeta.clear();
         for (SynchedEntityData.DataItem<?> dataItem : localPlayer.getEntityData().itemsById) {
             Object value = dataItem.value().value();
@@ -1234,9 +1237,10 @@ public class Recorder {
         }
         this.lastDestroyPos = null;
         this.lastDestroyProgress = -1;
-        this.localPovState = null;
         if (Flashback.getConfig().recording.recordFirstPerson) {
-            this.writePovChanges(localPlayer);
+            this.localPovState = this.writePovChanges(localPlayer, null);
+        } else {
+            this.localPovState = null;
         }
         this.lastPlayerMotion = localPlayer.getDeltaMovement();
         this.lastLocalPlayer = new WeakReference<>(localPlayer);
