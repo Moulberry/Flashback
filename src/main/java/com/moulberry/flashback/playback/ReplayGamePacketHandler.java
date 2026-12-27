@@ -661,20 +661,28 @@ public class ReplayGamePacketHandler implements ClientGamePacketListener {
         Iterator<byte[]> iterator2 = clientboundLightUpdatePacketData.blockUpdates().iterator();
         this.readSectionList(x, z, levelLightEngine, LightLayer.BLOCK, blockYMask, emptyBlockYMask, iterator2);
 
+        ServerLevel level = this.level();
         ((ThreadedLevelLightEngineExt)levelLightEngine).flashback$submitPost(x, z, () -> {
+            if (this.level() != level) {
+                return;
+            }
             // Initialize light
-            LevelChunk chunkAccess = this.level().getChunk(x, z);
+            LevelChunk chunkAccess = level.getChunk(x, z);
             chunkAccess.initializeLightSources();
             boolean isLightCorrect = chunkAccess.getPersistedStatus().isOrAfter(ChunkStatus.LIGHT) && chunkAccess.isLightCorrect();
             ((ThreadedLevelLightEngine)levelLightEngine).initializeLight(chunkAccess, isLightCorrect).thenRun(() -> {
+                if (this.level() != level) {
+                    return;
+                }
+
                 // Send light data
-                LevelChunk chunkAccess2 = this.level().getChunk(x, z);
+                LevelChunk chunkAccess2 = level.getChunk(x, z);
                 chunkAccess2.setLightCorrect(true);
 
                 ChunkPos chunkPos = new ChunkPos(x, z);
                 var lightPacket = new ClientboundLightUpdatePacket(chunkPos, levelLightEngine, null, null);
                 for (ServerPlayer serverPlayer : this.replayServer.getReplayViewers()) {
-                    if (this.level().getChunkSource().chunkMap.isChunkTracked(serverPlayer, x, z)) {
+                    if (level.getChunkSource().chunkMap.isChunkTracked(serverPlayer, x, z)) {
                         serverPlayer.connection.send(lightPacket);
                     }
                 }
