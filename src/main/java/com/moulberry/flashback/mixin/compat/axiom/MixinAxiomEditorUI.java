@@ -18,7 +18,7 @@ public class MixinAxiomEditorUI {
     @Shadow
     private static boolean enabled;
 
-    @Inject(method = "isActiveInternal", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "isActiveInternal", at = @At("HEAD"), cancellable = true, require = 0)
     private static void isActiveInternal(CallbackInfoReturnable<Boolean> cir) {
         if (ReplayUI.isActive() || Flashback.isInReplay()) {
             enabled = false;
