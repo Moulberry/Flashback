@@ -1590,19 +1590,22 @@ public class ReplayServer extends IntegratedServer {
         this.levels.clear();
 
         // Stop server
-        super.stopServer();
-        TempFolderProvider.deleteTemp(TempFolderProvider.TempFolderType.SERVER, this.playbackUUID);
+        try {
+            super.stopServer();
+        } finally {
+            TempFolderProvider.deleteTemp(TempFolderProvider.TempFolderType.SERVER, this.playbackUUID);
 
-        if (this.playbackFileSystem != null) {
-            try {
-                this.playbackFileSystem.close();
-            } catch (IOException e) {
-                Flashback.LOGGER.error("Failed to close playback zip", e);
+            if (this.playbackFileSystem != null) {
+                try {
+                    this.playbackFileSystem.close();
+                } catch (IOException e) {
+                    Flashback.LOGGER.error("Failed to close playback zip", e);
+                }
             }
-        }
 
-        this.replayChunkCache.clear();
-        this.playableChunksByStart.clear();
+            this.replayChunkCache.clear();
+            this.playableChunksByStart.clear();
+        }
     }
 
     public void clearReplayTempFolder() {
