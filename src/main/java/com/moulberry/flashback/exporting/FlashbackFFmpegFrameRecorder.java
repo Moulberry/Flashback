@@ -820,24 +820,25 @@ public class FlashbackFFmpegFrameRecorder {
 
         int ret = avcodec_send_frame(video_c, null);
         if (ret < 0) {
-            throw new FlashbackFFmpegFrameRecorder.Exception("avcodec_send_frame() error: " + ret);
+            return false;
         }
 
-        boolean gotVideoPacket = false;
         while (true) {
             ret = av_new_packet(video_pkt, 0);
             if (ret < 0) {
                 throw new FlashbackFFmpegFrameRecorder.Exception("av_new_packet() error: " + ret);
             }
             ret = avcodec_receive_packet(video_c, video_pkt);
-            if (ret == AVERROR_EAGAIN() || ret == AVERROR_EOF()) {
+            if (ret == AVERROR_EOF()) {
                 av_packet_unref(video_pkt);
-                break;
+                return false;
+            } else if (ret == AVERROR_EAGAIN()) {
+                av_packet_unref(video_pkt);
+                return true;
             } else if (ret < 0) {
                 av_packet_unref(video_pkt);
                 throw new FlashbackFFmpegFrameRecorder.Exception("avcodec_receive_packet() error " + ret + ": Error during video encoding.");
             }
-            gotVideoPacket = true;
 
             av_packet_rescale_ts(video_pkt, video_c.time_base(), video_st.time_base());
             video_pkt.stream_index(video_st.index());
@@ -845,8 +846,6 @@ public class FlashbackFFmpegFrameRecorder {
             // write the compressed frame in the media file
             writePacket(video_pkt);
         }
-
-        return gotVideoPacket;
 
     }
 
@@ -1109,22 +1108,22 @@ public class FlashbackFFmpegFrameRecorder {
         }
 
         /* if zero size, it means the image was buffered */
-        boolean gotAudioPacket = false;
         while (true) {
             ret = av_new_packet(audio_pkt, audio_outbuf_size);
             if (ret < 0) {
                 throw new FlashbackFFmpegFrameRecorder.Exception("av_new_packet() error: " + ret);
             }
             ret = avcodec_receive_packet(audio_c, audio_pkt);
-            if (ret == AVERROR_EAGAIN() || ret == AVERROR_EOF()) {
+            if (ret == AVERROR_EOF()) {
                 av_packet_unref(audio_pkt);
-                break;
+                return false;
+            } else if (ret == AVERROR_EAGAIN()) {
+                av_packet_unref(audio_pkt);
+                return true;
             } else if (ret < 0) {
                 av_packet_unref(audio_pkt);
                 throw new FlashbackFFmpegFrameRecorder.Exception("avcodec_receive_packet() error " + ret + ": Error during audio encoding.");
             }
-            gotAudioPacket = true;
-
 
             av_packet_rescale_ts(audio_pkt, audio_c.time_base(), audio_st.time_base());
             audio_pkt.flags(audio_pkt.flags() | AV_PKT_FLAG_KEY);
@@ -1134,11 +1133,9 @@ public class FlashbackFFmpegFrameRecorder {
             writePacket(audio_pkt);
 
             if (frame == null && !wrote_samples) {
-                break;
+                return true;
             }
         }
-
-        return gotAudioPacket;
     }
 
     private void writePacket(AVPacket avPacket) throws FlashbackFFmpegFrameRecorder.Exception {
