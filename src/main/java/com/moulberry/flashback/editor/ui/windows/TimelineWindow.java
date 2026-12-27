@@ -1500,14 +1500,14 @@ public class TimelineWindow {
         }
 
         if (dragSelectOrigin != null) {
-            float dragMinX = Math.min(dragSelectOrigin.x, mouseX);
-            float dragMinY = Math.min(dragSelectOrigin.y, mouseY);
-            float dragMaxX = Math.max(dragSelectOrigin.x, mouseX);
-            float dragMaxY = Math.max(dragSelectOrigin.y, mouseY);
+            float dragMinX = Math.min(dragSelectOrigin.x, mouseX) - x;
+            float dragMinY = Math.min(dragSelectOrigin.y, mouseY) - (contentY + 2);
+            float dragMaxX = Math.max(dragSelectOrigin.x, mouseX) - x;
+            float dragMaxY = Math.max(dragSelectOrigin.y, mouseY) - (contentY + 2);
 
             float lineHeight = ImGui.getTextLineHeightWithSpacing() + ImGui.getStyle().getItemSpacingY();
-            int minTrackIndex = (int) Math.floor((dragMinY - (contentY + 2))/lineHeight);
-            int maxTrackIndex = (int) Math.floor((dragMaxY - (contentY + 2))/lineHeight);
+            int minTrackIndex = (int) Math.floor(dragMinY/lineHeight);
+            int maxTrackIndex = (int) Math.floor(dragMaxY/lineHeight);
             minTrackIndex = Math.max(0, minTrackIndex);
             maxTrackIndex = Math.min(editorScene.keyframeTracks.size()-1, maxTrackIndex);
 
