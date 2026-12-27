@@ -46,26 +46,41 @@ public class EditorStateManager {
             return;
         }
 
-        Path normalPath = getPath(currentUuid, false);
-        Path oldPath = getPath(currentUuid, true);
+        Path tempPath = getPath(currentUuid, false, true);
+        Path normalPath = getPath(currentUuid, false, false);
+        Path oldPath = getPath(currentUuid, true, false);
 
-        // Backup
+        // Save to temp
+        lastSave = System.currentTimeMillis();
+        current.save(tempPath);
+
+        // Ensure that file can be loaded again
+        if (EditorState.load(tempPath) == null) {
+            Flashback.LOGGER.error("Failed to load editor state that was just saved");
+            try {
+                Files.deleteIfExists(tempPath);
+            } catch (IOException ignored) {}
+            return;
+        }
+
+        // Backup current
         if (Files.exists(normalPath)) {
             try {
                 Files.move(normalPath, oldPath, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
             } catch (IOException ignored) {}
         }
 
-        // Save
-        current.save(normalPath);
-        lastSave = System.currentTimeMillis();
+        // Move temp to current
+        try {
+            Files.move(tempPath, normalPath, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException ignored) {}
     }
 
     private static void load() {
         lastSave = System.currentTimeMillis();
 
-        Path normalPath = getPath(currentUuid, false);
-        Path backupPath = getPath(currentUuid, true);
+        Path normalPath = getPath(currentUuid, false, false);
+        Path backupPath = getPath(currentUuid, true, false);
 
         if (Files.exists(normalPath)) {
             current = EditorState.load(normalPath);
@@ -132,12 +147,15 @@ public class EditorStateManager {
         }
     }
 
-    private static Path getPath(UUID replayUuid, boolean old) {
+    private static Path getPath(UUID replayUuid, boolean old, boolean temp) {
         Objects.requireNonNull(replayUuid);
 
         String filename = replayUuid + ".json";
         if (old) {
             filename += ".old";
+        }
+        if (temp) {
+            filename += ".temp";
         }
         return Flashback.getDataDirectory()
                 .resolve("editor_states")
