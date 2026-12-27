@@ -1578,14 +1578,7 @@ public class ReplayServer extends IntegratedServer {
     public void stopServer() {
         // Remove all levels
         for (ServerLevel level : this.levels.values()) {
-            if (level == null) {
-                continue;
-            }
-            try {
-                level.close();
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            }
+            closeLevel(level);
         }
         this.levels.clear();
 
