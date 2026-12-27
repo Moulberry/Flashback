@@ -77,6 +77,7 @@ public enum VideoCodec implements ComboOption {
         if (this.encoders == null) {
             Flashback.LOGGER.info("Calculating available encoders...");
 
+            this.supportsTransparency = false;
             List<String> encodersHardware = new ArrayList<>();
             List<String> encodersHybrid = new ArrayList<>();
             List<String> encodersSoftware = new ArrayList<>();
@@ -108,17 +109,13 @@ public enum VideoCodec implements ComboOption {
 
                             int capabilities = codec.capabilities();
 
-                            this.supportsTransparency = false;
                             for (int i = 0;; i++) {
                                 int pixFmt = codec.pix_fmts().get(i);
                                 if (pixFmt == -1) {
                                     break;
-                                } else {
-                                    if (PixelFormatHelper.doesPixelFormatSupportTransparency(pixFmt)) {
-                                        // System.out.println(name + " supports transparency because of " + PixelFormatHelper.pixelFormatToString(pixFmt));
-                                        this.supportsTransparency = true;
-                                        break;
-                                    }
+                                } else if (PixelFormatHelper.doesPixelFormatSupportTransparency(pixFmt)) {
+                                    this.supportsTransparency = true;
+                                    break;
                                 }
                             }
 
