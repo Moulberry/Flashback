@@ -12,6 +12,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.ParticleEngine;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.client.renderer.Lightmap;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
@@ -69,7 +70,7 @@ public abstract class MixinLevelExtractor {
     @Inject(method = "extractPlayerState", at = @At("HEAD"), cancellable = true)
     public void extractPlayerState(Camera camera, DeltaTracker deltaTracker, float worldPartialTicks, PlayerRenderState state, CallbackInfo ci) {
         AbstractClientPlayer player = Flashback.getSpectatingPlayer();
-        if (player == null || this.level == null) {
+        if (!(player instanceof RemotePlayer) || this.level == null) {
             return;
         }
 
