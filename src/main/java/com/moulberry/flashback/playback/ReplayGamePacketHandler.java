@@ -229,7 +229,7 @@ public class ReplayGamePacketHandler implements ClientGamePacketListener {
             existingPlayer.discard();
         }
 
-        Entity existingEntity = this.level().getEntity(serverPlayer.getId());
+        Entity existingEntity = this.level().getEntity(addEntityPacket.getId());
         if (existingEntity != null) {
             existingEntity.discard();
         }
