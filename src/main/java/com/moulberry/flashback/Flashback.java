@@ -417,6 +417,7 @@ public class Flashback implements ModInitializer, ClientModInitializer {
                 var connection = context.client().getConnection();
                 if (connection == null) return;
 
+                Screen previousScreen = context.client().gui.screen();
                 if (connection.getConnection().getPacketListener() instanceof ClientCommonPacketListener listener) {
                     var buffer = new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(payload.packetBytes()), connection.registryAccess());
                     if (payload.configPhase()) {
@@ -428,6 +429,9 @@ public class Flashback implements ModInitializer, ClientModInitializer {
                         var customPayloadPacket = ClientboundCustomPayloadPacket.GAMEPLAY_STREAM_CODEC.decode(buffer);
                         customPayloadPacket.handle(listener);
                     }
+                }
+                if (previousScreen != context.client().gui.screen()) {
+                    context.client().gui.setScreen(previousScreen);
                 }
             }
         });

@@ -31,7 +31,6 @@
     "playback.MixinCamera",
     "playback.MixinClientClockManager",
     "playback.MixinClientCommonPacketListenerImpl",
-    "playback.MixinClientPacketListener",
     "playback.MixinFrustum",
     "playback.MixinGameRenderer",
     "playback.MixinProjection",
