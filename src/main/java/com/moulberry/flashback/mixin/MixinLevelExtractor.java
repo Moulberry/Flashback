@@ -81,8 +81,7 @@ public abstract class MixinLevelExtractor {
         state.hasPlayer = true;
         float playerPartialTick = deltaTracker.getGameTimeDeltaPartialTick(!this.level.tickRateManager().isEntityFrozen(player));
         EntityRenderState entityRenderState = this.extractEntity(player, playerPartialTick);
-        if (entityRenderState instanceof AvatarRenderState) {
-            AvatarRenderState avatarRenderState = (AvatarRenderState)entityRenderState;
+        if (entityRenderState instanceof AvatarRenderState avatarRenderState) {
             state.avatarRenderState = avatarRenderState;
             ((RemotePlayerExt)player).flashback$extractFirstPersonHandsAndItems(playerPartialTick, state.firstPersonHandsAndItems);
             state.portalEffectIntensity = 0.0f; // Mth.lerp(worldPartialTicks, player.oPortalEffectIntensity, player.portalEffectIntensity);
@@ -119,7 +118,7 @@ public abstract class MixinLevelExtractor {
 
             }
         } else {
-            throw new IllegalStateException("Expected an AvatarRenderState for the local player");
+            throw new IllegalStateException("Expected an AvatarRenderState for a remote player, got " + entityRenderState.getClass().getName() + " instead");
         }
     }
 
