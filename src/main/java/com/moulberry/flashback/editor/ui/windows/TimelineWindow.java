@@ -1421,8 +1421,13 @@ public class TimelineWindow {
 
                     Keyframe possibleKeyframe = track.keyframesByTick.get(editingKeyframeTick);
                     if (possibleKeyframe == editingKeyframe) {
+                        Keyframe oldKeyframeAtNewTick = track.keyframesByTick.get(newEditingKeyframeTick);
+                        EditorSceneHistoryAction undoNewKeyframeAction = oldKeyframeAtNewTick == null
+                            ? new EditorSceneHistoryAction.RemoveKeyframe(track.keyframeType, selectedKeyframes.trackIndex(), newEditingKeyframeTick)
+                            : new EditorSceneHistoryAction.SetKeyframe(track.keyframeType, selectedKeyframes.trackIndex(), newEditingKeyframeTick, oldKeyframeAtNewTick.copy());
+
                         List<EditorSceneHistoryAction> undo = List.of(
-                            new EditorSceneHistoryAction.RemoveKeyframe(track.keyframeType, selectedKeyframes.trackIndex(), newEditingKeyframeTick),
+                            undoNewKeyframeAction,
                             new EditorSceneHistoryAction.SetKeyframe(track.keyframeType, selectedKeyframes.trackIndex(), editingKeyframeTick, editingKeyframe.copy())
                         );
                         List<EditorSceneHistoryAction> redo = List.of(
