@@ -14,24 +14,24 @@ import java.util.function.Consumer;
 public class PerfectFrames {
 
     private static boolean isEnabled = false;
-    static List<Consumer<Boolean>> frexFlawlessFrames = new ArrayList<>();
+//    static List<Consumer<Boolean>> frexFlawlessFrames = new ArrayList<>();
 
     private static final Set<UUID> ignoreSkinLoading = new HashSet<>();
 
     public static void enable() {
         isEnabled = true;
         ignoreSkinLoading.clear();
-        for (Consumer<Boolean> frexFlawlessFramesConsumer : frexFlawlessFrames) {
-            frexFlawlessFramesConsumer.accept(true);
-        }
+//        for (Consumer<Boolean> frexFlawlessFramesConsumer : frexFlawlessFrames) {
+//            frexFlawlessFramesConsumer.accept(true);
+//        }
     }
 
     public static void disable() {
         isEnabled = false;
         ignoreSkinLoading.clear();
-        for (Consumer<Boolean> frexFlawlessFramesConsumer : frexFlawlessFrames) {
-            frexFlawlessFramesConsumer.accept(false);
-        }
+//        for (Consumer<Boolean> frexFlawlessFramesConsumer : frexFlawlessFrames) {
+//            frexFlawlessFramesConsumer.accept(false);
+//        }
     }
 
     public static boolean isEnabled() {

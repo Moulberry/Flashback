@@ -7,7 +7,7 @@ public class FrexFlawlessFramesIntegration implements Consumer<Function<String, 
 
     @Override
     public void accept(Function<String, Consumer<Boolean>> flawlessFrames) {
-        PerfectFrames.frexFlawlessFrames.add(flawlessFrames.apply("flashback"));
+//        PerfectFrames.frexFlawlessFrames.add(flawlessFrames.apply("flashback"));
     }
 
 }
