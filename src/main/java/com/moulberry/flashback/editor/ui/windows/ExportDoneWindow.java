@@ -173,7 +173,7 @@ public class ExportDoneWindow {
         }
 
         if (!open.get()) {
-            entries.clear();
+            clear();
         }
     }
 
