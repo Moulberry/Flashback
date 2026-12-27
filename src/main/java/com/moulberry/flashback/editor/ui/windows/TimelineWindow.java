@@ -896,6 +896,9 @@ public class TimelineWindow {
                         if (copiedKeyframes.relativePosition != null) {
                             offsets.oldOrigin = copiedKeyframes.relativePosition;
                             offsets.newOrigin = new Vector3d(p.getX(), p.getY(), p.getZ());
+                        } else {
+                            offsets.oldOrigin = new Vector3d(p.getX(), p.getY(), p.getZ());
+                            offsets.newOrigin = new Vector3d(p.getX(), p.getY(), p.getZ());
                         }
                         if (copiedKeyframes.relativeYaw != null) {
                             offsets.oldYaw = copiedKeyframes.relativeYaw;
