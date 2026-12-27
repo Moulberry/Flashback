@@ -105,6 +105,7 @@ public class FFmpegAudioReader {
                 audioStream = stream;
                 audioCodecParameters = codecParameters;
                 audioCodec = decoder;
+                break;
             }
 
             if (audioStream == null) {
@@ -148,11 +149,7 @@ public class FFmpegAudioReader {
             } else {
                 channelLayout = AV_CHANNEL_LAYOUT_MONO();
             }
-            int sampleFormat = originalSampleFormat;
-
-            if (sampleFormat != AV_SAMPLE_FMT_U8 && sampleFormat != AV_SAMPLE_FMT_S16) {
-                sampleFormat = AV_SAMPLE_FMT_S16;
-            }
+            int sampleFormat = AV_SAMPLE_FMT_S16;
 
             int sampleRate = codecContext.sample_rate();
 
@@ -294,7 +291,7 @@ public class FFmpegAudioReader {
             }
             finalBuffer.flip();
 
-            return new RawAudioData(finalBuffer, new AudioFormat(sampleRate, sampleFormat == AV_SAMPLE_FMT_U8 ? 8 : 16, channelLayout.nb_channels(),
+            return new RawAudioData(finalBuffer, new AudioFormat(sampleRate, 16, channelLayout.nb_channels(),
                     true, ByteOrder.nativeOrder() == ByteOrder.BIG_ENDIAN));
         } catch (Exception e) {
             Flashback.LOGGER.error("Exception thrown while reading audio", e);
