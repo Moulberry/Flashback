@@ -628,6 +628,7 @@ public class TimelineWindow {
                                 editorScene.keyframeTracks.get(repositioningKeyframeTrack).animatedOffsetInUi += lineHeight;
                                 repositioningKeyframeTrack += 1;
                                 editorScene.keyframeTracks.add(repositioningKeyframeTrack, track);
+                                editorState.markDirty();
                             }
                         }
                     } else if (mouseDeltaY < -lineHeight/2) {
@@ -645,6 +646,7 @@ public class TimelineWindow {
                                 repositioningKeyframeTrack -= 1;
                                 editorScene.keyframeTracks.get(repositioningKeyframeTrack).animatedOffsetInUi -= lineHeight;
                                 editorScene.keyframeTracks.add(repositioningKeyframeTrack, track);
+                                editorState.markDirty();
                             }
                         }
                     }
@@ -1991,6 +1993,7 @@ public class TimelineWindow {
                         keyframeTrack.customName = null;
                     }
                     keyframeTrack.nameEditField = null;
+                    editorState.markDirty();
                 }
                 ImGui.popStyleVar(2);
             } else {
@@ -2104,6 +2107,7 @@ public class TimelineWindow {
             if (ImGuiHelper.beginPopup("##SetTrackColour")) {
                 if (ImGui.button(I18n.get("flashback.reset_to_default") + "##ResetToDefault")) {
                     keyframeTrack.customColour = 0;
+                    editorState.markDirty();
                     ImGui.closeCurrentPopup();
                 } else {
                     int colour = keyframeTrack.customColour;
@@ -2115,6 +2119,7 @@ public class TimelineWindow {
                     float[] colourArray = new float[]{imVec4.x, imVec4.y, imVec4.z};
                     if (ImGui.colorPicker3(I18n.get("flashback.track_colour"), colourArray)) {
                         keyframeTrack.customColour = ImGui.colorConvertFloat4ToU32(colourArray[0], colourArray[1], colourArray[2], 1.0f);
+                        editorState.markDirty();
                     }
                 }
                 ImGui.endPopup();

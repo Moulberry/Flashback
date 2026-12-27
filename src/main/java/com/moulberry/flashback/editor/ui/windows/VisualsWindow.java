@@ -1,6 +1,7 @@
 package com.moulberry.flashback.editor.ui.windows;
 
 import com.moulberry.flashback.Flashback;
+import com.moulberry.flashback.combo_options.AspectRatio;
 import com.moulberry.flashback.keyframe.Keyframe;
 import com.moulberry.flashback.keyframe.KeyframeType;
 import com.moulberry.flashback.keyframe.impl.CameraShakeKeyframe;
@@ -105,7 +106,9 @@ public class VisualsWindow {
                 ImGui.textUnformatted(I18n.get("flashback.visuals.world.sky_colour"));
 
                 if (ImGuiHelper.beginPopup("##EditSkyColour")) {
-                    ImGui.colorPicker3(I18n.get("flashback.visuals.world.sky_colour"), visuals.skyColour);
+                    if (ImGui.colorPicker3(I18n.get("flashback.visuals.world.sky_colour"), visuals.skyColour)) {
+                        editorState.markDirty();
+                    }
                     ImGui.endPopup();
                 }
             }
@@ -323,8 +326,11 @@ public class VisualsWindow {
 
             visuals.sizing = ImGuiHelper.enumCombo(I18n.get("flashback.sizing"), visuals.sizing);
             if (visuals.sizing == Sizing.CHANGE_ASPECT_RATIO) {
-                visuals.changeAspectRatio = ImGuiHelper.enumCombo(I18n.get("flashback.aspect"), visuals.changeAspectRatio);
-                editorState.markDirty();
+                AspectRatio newAspectRatio = ImGuiHelper.enumCombo(I18n.get("flashback.aspect"), visuals.changeAspectRatio);
+                if (visuals.changeAspectRatio != newAspectRatio) {
+                    visuals.changeAspectRatio = newAspectRatio;
+                    editorState.markDirty();
+                }
             }
 
             if (!editorState.hideDuringExport.isEmpty()) {
