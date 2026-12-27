@@ -139,6 +139,7 @@ import net.minecraft.world.level.storage.LevelStorageSource;
 import net.minecraft.world.level.storage.PrimaryLevelData;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -147,6 +148,8 @@ import java.io.IOException;
 import java.nio.file.DirectoryStream;
 import java.nio.file.FileSystem;
 import java.nio.file.FileSystems;
+import java.nio.file.FileVisitResult;
+import java.nio.file.FileVisitor;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.BasicFileAttributeView;
@@ -1088,13 +1091,32 @@ public class Flashback implements ModInitializer, ClientModInitializer {
                 return;
             }
 
-            try (DirectoryStream<Path> directoryStream = Files.newDirectoryStream(replayDir)) {
-                for (Path path : directoryStream) {
-                    if (!checkedReplayPaths.add(path)) {
-                        continue;
+            try {
+                Files.walkFileTree(replayDir, new FileVisitor<>() {
+                    @Override
+                    public @NotNull FileVisitResult preVisitDirectory(Path path, @NotNull BasicFileAttributes basicFileAttributes) {
+                        return FileVisitResult.CONTINUE;
                     }
-                    readReplayUuidIntoSet(path, replayUuids);
-                }
+
+                    @Override
+                    public @NotNull FileVisitResult visitFile(Path path, @NotNull BasicFileAttributes basicFileAttributes) throws IOException {
+                        if (!checkedReplayPaths.add(path)) {
+                            return FileVisitResult.CONTINUE;
+                        }
+                        readReplayUuidIntoSet(path, replayUuids);
+                        return FileVisitResult.CONTINUE;
+                    }
+
+                    @Override
+                    public @NotNull FileVisitResult visitFileFailed(Path path, @NotNull IOException e) {
+                        return FileVisitResult.CONTINUE;
+                    }
+
+                    @Override
+                    public @NotNull FileVisitResult postVisitDirectory(Path path, @Nullable IOException e) {
+                        return FileVisitResult.CONTINUE;
+                    }
+                });
             } catch (IOException e) {
                 Flashback.LOGGER.error("Unable to iterate replay directory or read replay uuid", e);
                 return;
@@ -1371,6 +1393,7 @@ public class Flashback implements ModInitializer, ClientModInitializer {
                 // Mark that editor state was used by this path so it doesn't get automatically cleaned up
                 var editorState = EditorStateManager.get(metadata.replayIdentifier);
                 editorState.usedByPaths.add(path.toString());
+                editorState.markDirty();
             } catch (Exception e) {
                 Flashback.LOGGER.error("Unable to read replay file", e);
                 return;
