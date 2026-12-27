@@ -331,6 +331,7 @@ public class FFmpegAudioReader {
             if (swrContext != null) {
                 swr_free(swrContext);
             }
+            readCallback.close();
         }
     }
 
