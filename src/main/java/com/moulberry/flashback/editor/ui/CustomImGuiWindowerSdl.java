@@ -27,6 +27,7 @@ import org.lwjgl.sdl.SDLClipboard;
 import org.lwjgl.sdl.SDLEvents;
 import org.lwjgl.sdl.SDLKeycode;
 import org.lwjgl.sdl.SDLMouse;
+import org.lwjgl.sdl.SDLScancode;
 import org.lwjgl.sdl.SDLTimer;
 import org.lwjgl.sdl.SDLTouch;
 import org.lwjgl.sdl.SDLVersion;
@@ -193,6 +194,9 @@ public class CustomImGuiWindowerSdl implements CustomImGuiWindower {
         ImGuiIO io = ReplayUI.getIO();
         switch (event.type()) {
             case SDLEvents.SDL_EVENT_MOUSE_MOTION -> {
+                this.rawMouseX = event.motion().x();
+                this.rawMouseY = event.motion().y();
+
                 if (!ReplayUI.isActive()) return false;
 
                 MouseHandledBy handledBy = this.getMouseHandledBy();
@@ -210,8 +214,6 @@ public class CustomImGuiWindowerSdl implements CustomImGuiWindower {
                     this.grabbedCurrMouseX = event.motion().x();
                     this.grabbedCurrMouseY = event.motion().y();
                 }
-                this.rawMouseX = event.motion().x();
-                this.rawMouseY = event.motion().y();
 
                 if (handledBy.allowImgui()) {
                     io.addMouseSourceEvent(event.motion().which() == SDLTouch.SDL_TOUCH_MOUSEID ? ImGuiMouseSource.TouchScreen : ImGuiMouseSource.Mouse);
@@ -311,6 +313,11 @@ public class CustomImGuiWindowerSdl implements CustomImGuiWindower {
             case SDLEvents.SDL_EVENT_KEY_DOWN, SDLEvents.SDL_EVENT_KEY_UP -> {
                 boolean pressed = event.type() == SDLEvents.SDL_EVENT_KEY_DOWN;
                 int rawScancode = event.key().scancode();
+
+                if (rawScancode == SDLScancode.SDL_SCANCODE_UNKNOWN) {
+                    return Flashback.isExporting();
+                }
+
                 int imguiKey = InputHelper.sdlScancodeToImguiKey(rawScancode);
 
                 if (this.grabbed != null && !pressed && this.grabLinkedKey > 0 && rawScancode == this.grabLinkedKey) {
@@ -419,6 +426,11 @@ public class CustomImGuiWindowerSdl implements CustomImGuiWindower {
             return !io.getWantTextInput() && !ReplayUI.hasAnyPopupOpen;
         }
 
+        // Pass F3 and all F3 combinations to Minecraft
+        if (imguiKey == ImGuiKey.F3 || InputHelper.isKeyDownRaw(ImGuiKey.F3)) {
+            return true;
+        }
+
         // If any of our keybinds would be triggered, don't pass to Minecraft
         for (Keybind keybind : Keybinds.KEYBINDS) {
             if (keybind.wouldBePressed(imguiKey, shiftMod, ctrlMod, altMod, superMod)) {
@@ -428,11 +440,6 @@ public class CustomImGuiWindowerSdl implements CustomImGuiWindower {
 
         // Pass all function keys to Minecraft
         if (imguiKey >= ImGuiKey.F1 && imguiKey <= ImGuiKey.F24) {
-            return true;
-        }
-
-        // Pass all F3 combinations to Minecraft
-        if (InputHelper.isKeyDownRaw(ImGuiKey.F3)) {
             return true;
         }
 
